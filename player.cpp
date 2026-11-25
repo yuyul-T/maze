@@ -59,7 +59,7 @@ void Player::walk_update(){
     if(state == STANDING) {return;}
 
     //监测是否已经到达目标点
-    if(float epsilon{0.001F}; // 浮点数不能直接判断等于，需要使用误差判断
+    if(float epsilon{0.5F}; // 浮点数不能直接判断等于，需要使用误差判断
             std::fabs(target_position.x - position.x) <= epsilon
             && std::fabs(target_position.y - position.y) <= epsilon){
         state = STANDING;
@@ -77,30 +77,54 @@ void Player::walk_update(){
 
 //控制更新函数，每帧调用一次
 void Player::control_update(){
-    if(state != STANDING) {return;}
+    // 每一帧都读按键，不管走没走，持续刷新缓存
+    PlayerState pressedDir = STANDING;
+    if(IsKeyDown(KEY_DOWN)) pressedDir = DOWN;
+    if(IsKeyDown(KEY_LEFT)) pressedDir = LEFT;
+    if(IsKeyDown(KEY_RIGHT)) pressedDir = RIGHT;
+    if(IsKeyDown(KEY_UP)) pressedDir = UP;
 
-    Coordinate target_coor{curr_coor};
-    
-    // 检测是否按下方向键
-    if(IsKeyDown(KEY_DOWN)){
-        if(state != DOWN){turn(DOWN);}
-        ++target_coor.y;
-    }else if(IsKeyDown(KEY_LEFT)){
-        if(state != LEFT){turn(LEFT);}
-        --target_coor.x;
-    }else if(IsKeyDown(KEY_RIGHT)){
-        if(state != RIGHT){turn(RIGHT);}
-        ++target_coor.x;
-    }else if(IsKeyDown(KEY_UP)){
-        if(state != UP){turn(UP);}
-        --target_coor.y;
-    }else{
+    if(pressedDir != STANDING)
+    {
+        bufferedDir = pressedDir;
+    }
+
+    // 正在走路，只更新缓存，不发起新移动
+    if(state != STANDING)
+    {
         return;
     }
 
-    if(maze.get_tile_type(target_coor) == WALL){return;}
+    // 现在静止，读取缓存里的方向
+    if(bufferedDir == STANDING)
+    {
+        return;
+    }
 
-    //更新目标位置和当前位置
+    Coordinate target_coor{curr_coor};
+    if(bufferedDir == DOWN) target_coor.y += 1;
+    if(bufferedDir == LEFT) target_coor.x -= 1;
+    if(bufferedDir == RIGHT) target_coor.x += 1;
+    if(bufferedDir == UP) target_coor.y -= 1;
+
+    if(maze.get_tile_type(target_coor) == WALL)
+    {
+        bufferedDir = STANDING; // 撞墙清空缓存，防止卡在墙边反复尝试
+        return;
+    }
+
+    turn(bufferedDir);
     target_position = maze.get_tile_position(target_coor);
     curr_coor = target_coor;
+}
+
+void Player::reset(const Maze& m)
+{
+    Coordinate start=m.get_start_coord();
+    curr_coor=start;
+    position=m.get_tile_position(start);
+    target_position=position;
+    state=STANDING;
+    curr_frame=0;
+    timer=0.0f;
 }

@@ -22,6 +22,7 @@ private:
     Vector2 target_position; // 目标位置，角色需要移动到的位置
     float speed{50}; //TODO: can be const
     const Maze& maze; // 迷宫对象，用于获取地块类型以及其在屏幕上的像素位置
+    PlayerState bufferedDir = STANDING;//缓存按住的方向
 
     void determine_frame_rectangle(); //计算当前应显示的关键帧
     void turn(PlayerState); // 切换角色状态
@@ -36,6 +37,8 @@ public:
     void draw() const; // 将角色绘制到屏幕
 
     Coordinate get_curr_coord() const { return curr_coor; }
+
+    void reset(const Maze& maze);
 };
 
 #endif

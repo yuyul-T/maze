@@ -1,49 +1,123 @@
 #include <raylib.h>
 #include <format>
-#include<format>
+#include<cmath>
 #include "maze.h"
 #include "player.h"
 #include"pathfind.h"
 
 bool showPath=false;
 std::vector<Point> path;
+bool running=true;
+
+//菜单新增变量
+int menuSelect =0 ;
+const int menuItemCount=3;
+float animTime=0.0f;
 
 enum GameState
 {
-    STATE_START,//开始界面
+    STATE_MENU,//主菜单
+    STATE_CREDITS,//介绍页面
     STATE_PLAY,//游戏中
     STATE_WIN//胜利界面
 };
 
+//绘制带阴影文字工具函数
+void DrawTextShadow(const char*text,int posX,int posY,int fontSize,Color frontColor,Color shadowColor)
+{
+    DrawText(text,posX+2,posY+2,fontSize,shadowColor);
+    DrawText(text,posX,posY,fontSize,frontColor);
+}
+
 int main(){
     InitWindow(1280, 1280, "HBUT 程序设计综合实践项目：maze");
+    SetTargetFPS(60);
     Maze maze("../assets/maze0.txt");
 
-    GameState currentState=STATE_START;
+    GameState currentState=STATE_MENU;
 
     Player player(maze);
 
-    while (!WindowShouldClose()){
+    while (!WindowShouldClose()&&running){
 
         BeginDrawing();
-        ClearBackground(RAYWHITE);
+        ClearBackground((Color){20,20,30,255});
 
         switch(currentState)
         {
-            case STATE_START://游戏开始界面
+            case STATE_MENU://游戏开始界面
             {
-                DrawText("MAZE GAME",450,400,80,DARKGRAY);
-                DrawText("Press SPACE to start",420,520,36,BLACK);
+                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){140, 170, 60, 255}, (Color){110, 140, 40, 255});
+                animTime +=GetFrameTime();
 
+                //大标题
+                DrawTextShadow("MAZE GAME",320,220,110,(Color){70,100,30,255},DARKGREEN);
+
+                //菜单选项文字位置
+                const char* menuTexts[]={"START GAME","CREDITS","EXIT GAME"};
+                int textY[]={620,700,780};
+
+                for(int i=0;i<menuItemCount;i++)
+                {
+                    Color drawColor;
+                    if(i==menuSelect)
+                    {
+                        //选中项：高亮，带呼吸闪烁
+                        float blink = (sinf(animTime*3.5f)+1)/2.0f;
+                        drawColor = Fade(WHITE,0.6f+blink*0.4f);
+                    }
+                    else
+                    {
+                        drawColor=(Color){60,85,30,180};
+                    }
+                    DrawTextShadow(menuTexts[i],460,textY[i],48,drawColor,BLACK);
+                }
+
+                if(IsKeyPressed(KEY_UP))
+                {
+                    menuSelect--;
+                    if(menuSelect<0) menuSelect=menuItemCount-1;
+                }
+                if(IsKeyPressed(KEY_DOWN))
+                {
+                    menuSelect++;
+                    if(menuSelect>=menuItemCount) menuSelect=0;
+                }
                 if(IsKeyPressed(KEY_SPACE))
                 {
-                    //按下空格->进入游玩状态
-                    currentState=STATE_PLAY;
-                    showPath=false;
-                    path.clear();
+                    if(menuSelect==0)
+                    {
+                        currentState=STATE_PLAY;
+                        showPath=false;
+                        path.clear();
+                        player.reset(maze);
+                    }
+                    else if(menuSelect==1)
+                    {
+                        currentState=STATE_CREDITS;
+                    }
+                    else if(menuSelect==2)
+                    {
+                        running = false;
+                    }
                 }
             }
             break;
+
+            case STATE_CREDITS:
+            {
+                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){140, 170, 60, 255}, (Color){110,140,40,255});
+                DrawTextShadow("CREDITS", 440, 300, 72, (Color){70, 100, 30,255}, DARKGREEN);
+                DrawTextShadow("HBUT Maze Project", 380, 450, 36, WHITE, BLACK);
+                DrawTextShadow("Press SPACE to Back", 410, 600, 36, YELLOW, BLACK);
+
+                if(IsKeyPressed(KEY_SPACE))
+                {
+                    currentState = STATE_MENU; // 空格回到主菜单
+                }
+            }
+            break;
+
 
             case STATE_PLAY:
             {
@@ -71,32 +145,42 @@ int main(){
                     {
                         float px=pt.c*TILE_WIDTH+TILE_WIDTH/2.0f;
                         float py=pt.r*TILE_HEIGHT+TILE_HEIGHT/2.0f;
-                        DrawCircle(px,py,12,BLACK);
+                        DrawCircle(px,py,14,ORANGE);
+                        DrawCircle(px,py,8,YELLOW);
                     }
                 }
             
-                DrawText(std::format("FPS: {}", GetFPS()).c_str(), 5, 5, 20, WHITE);
-                DrawText("SPACE:Toggle Path",5,30,20,BLACK);
-                //DrawText("Use arrow keys to move", 1300, 600, 24, BLACK);
+                // 左上角状态栏面板，半透黑底
+                DrawRectangle(5, 5, 280, 110, (Color){0, 0, 0, 160});
+                DrawTextShadow(std::format("FPS: {}", GetFPS()).c_str(), 15, 15, 22, WHITE, BLACK);
+                DrawTextShadow("SPACE : Toggle Path", 15, 45, 22, WHITE, BLACK);
+                DrawTextShadow("Arrow Keys:Move", 15, 75, 22, WHITE, BLACK);
 
                 Coordinate pCoord = player.get_curr_coord();
                 Coordinate eCoord = maze.get_end_coord();
                 if(pCoord.x==eCoord.x && pCoord.y==eCoord.y)
                 {
                     currentState=STATE_WIN;
+                    path.clear();
                 }
             }
             break;
 
             case STATE_WIN:
             {
-                //胜利界面
-                DrawText("恭喜你通关！",400,420,72,GREEN);
-                DrawText("按下空格键返回开始界面",410,530,36,BLACK);
+                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){20, 40, 20, 255}, (Color){35, 70, 35, 255});
 
-                if(IsKeyPressed(KEY_SPACE))
+                DrawTextShadow("🎉 YOU WIN!🎉", 360, 360, 90, LIME, DARKGREEN);
+                DrawTextShadow("You escaped the maze", 430, 480, 42, WHITE, BLACK);
+                DrawTextShadow("Press SPACE to Return", 400, 600, 36, YELLOW, BLACK);
+
+                if (IsKeyPressed(KEY_SPACE))
                 {
-                    currentState=STATE_START;
+                    currentState = STATE_MENU;
+                    showPath = false;
+                    path.clear();
+                    // 重置玩家位置到起点
+                    player.reset(maze);
                 }
             }
             break;
