@@ -1,7 +1,15 @@
 #include "maze.h"
 #include <fstream>
 #include <iostream>
-#include <utility>
+#include<utility>
+#include<algorithm>
+#include <random>
+#include<chrono>
+#include <vector>
+#include <queue>
+#include <filesystem>
+#include <functional>
+using namespace std;
 
 /*
     将所有迷宫图片读入显存
@@ -121,8 +129,6 @@ void Maze::draw() {
     }
 }
 
-
-
 //获得起点坐标
 Coordinate Maze::get_start_coord() const{
     return start_coord;
@@ -144,4 +150,165 @@ TileType Maze::get_tile_type(const Coordinate coor) const{
 */
 Vector2 Maze::get_tile_position(const Coordinate coor) const{
     return tiles[coor.y][coor.x].position;
+}
+
+// ====================== 迷宫生成（Randomized Prim + Growing Tree）======================
+const vector<pair<int, int>> DIRS4 = {
+    {-1, 0}, {1, 0}, {0, -1}, {0, 1}
+};
+
+// BFS 检查：从起点能否走到终点（墙和岩浆都不能走）
+bool is_connected_20(const vector<vector<int>>& grid, int sx, int sy, int ex, int ey)
+{
+    const int w = 20;
+    const int h = 20;
+
+    vector<vector<bool>> vis(h, vector<bool>(w, false));
+    queue<pair<int, int>> q;
+    q.push({sx, sy});
+    vis[sy][sx] = true;
+
+    while (!q.empty())
+    {
+        pair<int, int> cur = q.front();
+        q.pop();
+
+        int x = cur.first;
+        int y = cur.second;
+
+        if (x == ex && y == ey)
+        {
+            return true;
+        }
+
+        for (size_t i = 0; i < DIRS4.size(); ++i)
+        {
+            int dx = DIRS4[i].first;
+            int dy = DIRS4[i].second;
+            int nx = x + dx;
+            int ny = y + dy;
+
+            if (nx >= 0 && nx < w && ny >= 0 && ny < h)
+            {
+                if (!vis[ny][nx] && grid[ny][nx] != WALL && grid[ny][nx] != LAVA)
+                {
+                    vis[ny][nx] = true;
+                    q.push({nx, ny});
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// 递归回溯DFS迷宫生成核心
+void dfs_carve(int x, int y, vector<vector<int>>& grid, mt19937& rng)
+{
+    grid[y][x] = FLOOR;
+    auto dirs = DIRS4;
+    std::shuffle(dirs.begin(), dirs.end(), rng);
+    for (auto [dx, dy] : dirs)
+    {
+        // 向前跳2格，中间一格是隔墙
+        int nx = x + dx * 2;
+        int ny = y + dy * 2;
+        // 边界限制：20×20范围，不能超出 [1,18]
+        if (nx >= 1 && nx <= 18 && ny >= 1 && ny <= 18 && grid[ny][nx] == WALL)
+        {
+            //打通中间隔墙！！这就是迷宫通道的关键
+            grid[y + dy][x + dx] = FLOOR;
+            dfs_carve(nx, ny, grid, rng);
+        }
+    }
+}
+
+// 最终生成函数：严格 20×20
+void generateMazefile(const string& fileName, int width, int height)
+{
+    std::filesystem::remove(fileName);
+    const int w = 20;
+    const int h = 20;
+    mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
+
+    // 循环生成，直到起点(1,1)到终点(18,18)连通
+    bool ok = false;
+    vector<vector<int>> grid;
+    while (!ok)
+    {
+        grid.assign(h, vector<int>(w, WALL));
+        dfs_carve(1, 1, grid, rng);
+
+        // 强制打通终点区域
+        grid[17][18] = FLOOR;
+        grid[18][17] = FLOOR;
+        grid[18][18] = FLOOR;
+        grid[16][18] = FLOOR;
+
+        // =========安全破墙（制造多条通路，只拆两边都是通路的墙）=========
+        int breakWallCount = 18;
+        uniform_int_distribution<int> pos_x(2, 17);
+        uniform_int_distribution<int> pos_y(2, 17);
+        uniform_int_distribution<int> dir_dist(0,3);
+        for(int i=0; i<breakWallCount; i++)
+        {
+            int rx = pos_x(rng);
+            int ry = pos_y(rng);
+            if(grid[ry][rx] != WALL) continue;
+
+            int dx[] = {0,0,-1,1};
+            int dy[] = {-1,1,0,0};
+            int d = dir_dist(rng);
+            int ax = rx + dx[d];
+            int ay = ry + dy[d];
+            int bx = rx - dx[d];
+            int by = ry - dy[d];
+
+            if(ax>=1 && ax<=18 && ay>=1 && ay<=18
+            && bx>=1 && bx<=18 && by>=1 && by<=18
+            && grid[ay][ax]==FLOOR && grid[by][bx]==FLOOR)
+            {
+                grid[ry][rx] = FLOOR;
+            }
+        }
+
+        // 生成草、岩浆（只在FLOOR上生成，起点终点不动）
+        float grassRate = 0.20f;
+        float lavaRate  = 0.08f; // 岩浆比例调低一点，防止岩浆封路
+        uniform_real_distribution<float> prob(0,1);
+        for(int y=1; y<=18; y++)
+        {
+            for(int x=1; x<=18; x++)
+            {
+                if(grid[y][x] == FLOOR)
+                {
+                    float r = prob(rng);
+                    if(r < grassRate)
+                    {
+                        grid[y][x] = GRASS;
+                    }
+                    else if(r < grassRate + lavaRate)
+                    {
+                        grid[y][x] = LAVA;
+                    }
+                }
+            }
+        }
+        grid[1][1] = START;
+        grid[18][18] = END;
+
+        // BFS校验：起点(1,1) 终点(18,18)，岩浆不可通行
+        ok = is_connected_20(grid, 1, 1, 18, 18);
+    }
+
+    ofstream out(fileName);
+    out << w << " " << h << "\n";
+    for(int y=0; y<h; y++)
+    {
+        for(int x=0; x<w; x++)
+        {
+            out << grid[y][x] << " ";
+        }
+        out << "\n";
+    }
+    out.close();
 }

@@ -39,7 +39,8 @@ std::vector<Point> BFSFindPath(const Maze& maze, Point start, Point end)
             Coordinate checkCoor{nc, nr}; // x=nc列，y=nr行！
             if (nr >= 0 && nr < SIZE && nc >=0 && nc < SIZE
                 && !visited[nr][nc]
-                && maze.get_tile_type(checkCoor) != WALL)
+                && maze.get_tile_type(checkCoor) != WALL
+                && maze.get_tile_type(checkCoor) != LAVA)
             {
                 visited[nr][nc] = true;
                 prev[nr][nc] = i;

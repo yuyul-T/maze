@@ -32,11 +32,13 @@ void DrawTextShadow(const char*text,int posX,int posY,int fontSize,Color frontCo
 int main(){
     InitWindow(1280, 1280, "HBUT 程序设计综合实践项目：maze");
     SetTargetFPS(60);
-    Maze maze("../assets/maze0.txt");
+    Maze *maze=nullptr;
+
+    maze = new Maze("../assets/maze0.txt");
 
     GameState currentState=STATE_MENU;
 
-    Player player(maze);
+    Player player(*maze);
 
     while (!WindowShouldClose()&&running){
 
@@ -87,10 +89,15 @@ int main(){
                 {
                     if(menuSelect==0)
                     {
+                        generateMazefile("maze_gen.txt",20,20);
+
+                        delete maze;
+                        maze=new Maze("maze_gen.txt");
+                        player.reset(*maze);
+
                         currentState=STATE_PLAY;
                         showPath=false;
                         path.clear();
-                        player.reset(maze);
                     }
                     else if(menuSelect==1)
                     {
@@ -130,12 +137,12 @@ int main(){
                     if(showPath)
                     {
                         Coordinate playerPos=player.get_curr_coord();
-                        Coordinate endPos=maze.get_end_coord();
-                        path=BFSFindPath(maze,Point(playerPos.y,playerPos.x),Point(endPos.y,endPos.x));
+                        Coordinate endPos=maze->get_end_coord();
+                        path=BFSFindPath(*maze,Point(playerPos.y,playerPos.x),Point(endPos.y,endPos.x));
                     }
                 }
 
-                maze.draw();
+                maze->draw();
                 player.draw();
 
                 //绘制路径：画小圆点标记路径
@@ -157,7 +164,7 @@ int main(){
                 DrawTextShadow("Arrow Keys:Move", 15, 75, 22, WHITE, BLACK);
 
                 Coordinate pCoord = player.get_curr_coord();
-                Coordinate eCoord = maze.get_end_coord();
+                Coordinate eCoord = maze->get_end_coord();
                 if(pCoord.x==eCoord.x && pCoord.y==eCoord.y)
                 {
                     currentState=STATE_WIN;
@@ -180,7 +187,7 @@ int main(){
                     showPath = false;
                     path.clear();
                     // 重置玩家位置到起点
-                    player.reset(maze);
+                    player.reset(*maze);
                 }
             }
             break;
@@ -188,6 +195,7 @@ int main(){
 
         EndDrawing();
     }
+    delete maze;
     CloseWindow(); 
     return 0;
 }

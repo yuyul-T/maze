@@ -7,11 +7,21 @@
 #include <unordered_map>
 #include <string>
 
+//随机迷宫生成，输出文本迷宫
+void generateMazefile(const std::string& fileName,int width,int height);
+
 const float TILE_WIDTH=64.0F; // 地块宽度
 const float TILE_HEIGHT=64.0F; // 地块高度
 
 // 地块的种类
-enum TileType {END=-2, START, FLOOR, WALL, GRASS, LAVA};
+enum TileType {
+    FLOOR=0,
+    WALL=1,
+    START=2,
+    END=3,
+    GRASS=4,
+    LAVA=5
+};
 
 // 地块的地图坐标
 struct Coordinate{

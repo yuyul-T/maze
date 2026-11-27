@@ -88,6 +88,9 @@ void Player::control_update(){
     {
         bufferedDir = pressedDir;
     }
+    else{
+        bufferedDir=STANDING;
+    }
 
     // 正在走路，只更新缓存，不发起新移动
     if(state != STANDING)
@@ -107,9 +110,14 @@ void Player::control_update(){
     if(bufferedDir == RIGHT) target_coor.x += 1;
     if(bufferedDir == UP) target_coor.y -= 1;
 
-    if(maze.get_tile_type(target_coor) == WALL)
+    if(target_coor.x<0||target_coor.x>=20||target_coor.y<0||target_coor.y>=20)
     {
-        bufferedDir = STANDING; // 撞墙清空缓存，防止卡在墙边反复尝试
+        return;
+    }
+
+    TileType nextTile=maze.get_tile_type(target_coor);
+    if(nextTile == WALL||nextTile == LAVA)
+    {
         return;
     }
 
