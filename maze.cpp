@@ -52,6 +52,16 @@ void Maze::load_textures(){
     UnloadImage(lava_image);
 }
 
+int Maze::get_width() const
+{
+    if(tiles.empty()) return 0;
+    return tiles[0].size();
+}
+int Maze::get_height() const
+{
+    return tiles.size();    
+}
+
 /*
     读取迷宫文件
     参数：maze_file：迷宫文本文件
@@ -190,7 +200,7 @@ bool is_connected_20(const vector<vector<int>>& grid, int sx, int sy, int ex, in
 
             if (nx >= 0 && nx < w && ny >= 0 && ny < h)
             {
-                if (!vis[ny][nx] && grid[ny][nx] != WALL && grid[ny][nx] != LAVA)
+                if (!vis[ny][nx] && grid[ny][nx] != WALL)
                 {
                     vis[ny][nx] = true;
                     q.push({nx, ny});
@@ -239,10 +249,10 @@ void generateMazefile(const string& fileName, int width, int height)
         dfs_carve(1, 1, grid, rng);
 
         // 强制打通终点区域
+        grid[18][18] = FLOOR;
         grid[17][18] = FLOOR;
         grid[18][17] = FLOOR;
-        grid[18][18] = FLOOR;
-        grid[16][18] = FLOOR;
+        ok=is_connected_20(grid,1,1,18,18);
 
         // =========安全破墙（制造多条通路，只拆两边都是通路的墙）=========
         int breakWallCount = 18;
@@ -271,6 +281,22 @@ void generateMazefile(const string& fileName, int width, int height)
             }
         }
 
+        // 打通右侧和下方的内侧边界，只在最外侧保留一层墙
+        for(int y=1; y<=18; y++)
+        {
+            if(grid[y][18] == WALL)
+            {
+                grid[y][18] = FLOOR;
+            }
+        }
+        for(int x=1; x<=18; x++)
+        {
+            if(grid[18][x] == WALL)
+            {
+                grid[18][x] = FLOOR;
+            }
+        }
+
         // 生成草、岩浆（只在FLOOR上生成，起点终点不动）
         float grassRate = 0.20f;
         float lavaRate  = 0.08f; // 岩浆比例调低一点，防止岩浆封路
@@ -294,7 +320,11 @@ void generateMazefile(const string& fileName, int width, int height)
             }
         }
         grid[1][1] = START;
-        grid[18][18] = END;
+        
+        grid[1][2]=FLOOR;
+        grid[2][1]=FLOOR;
+
+        grid[18][18]=END;
 
         // BFS校验：起点(1,1) 终点(18,18)，岩浆不可通行
         ok = is_connected_20(grid, 1, 1, 18, 18);

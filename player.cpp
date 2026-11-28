@@ -4,7 +4,7 @@
 
 const float PLAYER_FRAME_TIME{0.1F};
 
-Player::Player(const Maze& m): maze(m){
+Player::Player(const Maze& m): maze(&m){
     Image player_image {LoadImage("../assets/character.png")};
     texture = LoadTextureFromImage(player_image);
     UnloadImage(player_image);
@@ -12,6 +12,7 @@ Player::Player(const Maze& m): maze(m){
     Coordinate start_coord = m.get_start_coord();
     curr_coor = start_coord;
     position = m.get_tile_position(start_coord);
+    target_position=position;
 }
 
 Player::~Player(){
@@ -56,82 +57,87 @@ void Player::turn(const PlayerState to_state){
 
 //移动更新函数，每帧调用一次
 void Player::walk_update(){
-    if(state == STANDING) {return;}
+   if(state==STANDING)
+   {
+        return;
+   }
+    
+    Vector2 delta=Vector2Subtract(target_position,position);
+    float distance = Vector2Length(delta);
+    float step=speed*GetFrameTime();
 
-    //监测是否已经到达目标点
-    if(float epsilon{0.5F}; // 浮点数不能直接判断等于，需要使用误差判断
-            std::fabs(target_position.x - position.x) <= epsilon
-            && std::fabs(target_position.y - position.y) <= epsilon){
-        state = STANDING;
+    if(distance<=step||distance<=0.5f)
+    {
+        position=target_position;
+        state=STANDING;
         return;
     }
 
-    //根据目标和当前位置计算速度向量
-    auto direction {Vector2Subtract(target_position, position)};
-    direction = Vector2Normalize(direction);
-    auto velocity = Vector2Scale(direction, speed*GetFrameTime());
-
-    // 更新当前位置
-    position = Vector2Add(position, velocity);
+    Vector2 direction=Vector2Normalize(delta);
+    position = Vector2Add(position,Vector2Scale(direction,step));
 }
 
 //控制更新函数，每帧调用一次
-void Player::control_update(){
-    // 每一帧都读按键，不管走没走，持续刷新缓存
-    PlayerState pressedDir = STANDING;
-    if(IsKeyDown(KEY_DOWN)) pressedDir = DOWN;
-    if(IsKeyDown(KEY_LEFT)) pressedDir = LEFT;
-    if(IsKeyDown(KEY_RIGHT)) pressedDir = RIGHT;
-    if(IsKeyDown(KEY_UP)) pressedDir = UP;
-
-    if(pressedDir != STANDING)
-    {
-        bufferedDir = pressedDir;
-    }
-    else{
-        bufferedDir=STANDING;
-    }
-
-    // 正在走路，只更新缓存，不发起新移动
-    if(state != STANDING)
+void Player::control_update()
+{
+    if (maze == nullptr)
     {
         return;
     }
 
-    // 现在静止，读取缓存里的方向
-    if(bufferedDir == STANDING)
+    PlayerState pressedDir = STANDING;
+    if (IsKeyDown(KEY_UP))    pressedDir = UP;
+    if (IsKeyDown(KEY_DOWN))  pressedDir = DOWN;
+    if (IsKeyDown(KEY_LEFT))  pressedDir = LEFT;
+    if (IsKeyDown(KEY_RIGHT)) pressedDir = RIGHT;
+
+    // 正在移动到当前格子中心，先不处理下一次移动
+    if (state != STANDING)
+    {
+        return;
+    }
+
+    // 松手后不保留上一次方向
+    if (pressedDir == STANDING)
     {
         return;
     }
 
     Coordinate target_coor{curr_coor};
-    if(bufferedDir == DOWN) target_coor.y += 1;
-    if(bufferedDir == LEFT) target_coor.x -= 1;
-    if(bufferedDir == RIGHT) target_coor.x += 1;
-    if(bufferedDir == UP) target_coor.y -= 1;
 
-    if(target_coor.x<0||target_coor.x>=20||target_coor.y<0||target_coor.y>=20)
+    if (pressedDir == DOWN)  target_coor.y += 1;
+    if (pressedDir == LEFT)  target_coor.x -= 1;
+    if (pressedDir == RIGHT) target_coor.x += 1;
+    if (pressedDir == UP)    target_coor.y -= 1;
+
+    if (target_coor.x < 0 || target_coor.x >= maze->get_width() ||
+        target_coor.y < 0 || target_coor.y >= maze->get_height())
     {
         return;
     }
 
-    TileType nextTile=maze.get_tile_type(target_coor);
-    if(nextTile == WALL||nextTile == LAVA)
+    TileType nextTile = maze->get_tile_type(target_coor);
+
+    // 只有墙不能走，岩浆和草地都能走
+    if (nextTile == WALL)
     {
         return;
     }
 
-    turn(bufferedDir);
-    target_position = maze.get_tile_position(target_coor);
+    turn(pressedDir);
+    target_position = maze->get_tile_position(target_coor);
     curr_coor = target_coor;
 }
 
-void Player::reset(const Maze& m)
+void Player::reset(const Maze& newMaze)
 {
-    Coordinate start=m.get_start_coord();
+    maze = &newMaze;
+
+    Coordinate start=newMaze.get_start_coord();
     curr_coor=start;
-    position=m.get_tile_position(start);
+    position=newMaze.get_tile_position(start);
     target_position=position;
+
     state=STANDING;
     curr_frame=0;
     timer=0.0f;

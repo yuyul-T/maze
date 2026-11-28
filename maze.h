@@ -48,6 +48,9 @@ struct Maze{
         Maze(const std::string&);
         ~Maze();
 
+        int get_width() const;
+        int get_height() const;
+
         void draw(); // 将地图绘制到屏幕
         Coordinate get_start_coord() const; // 获取起点的地图坐标
         TileType get_tile_type(Coordinate) const; // 获取地块的类型

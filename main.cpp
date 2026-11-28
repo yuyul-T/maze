@@ -34,7 +34,8 @@ int main(){
     SetTargetFPS(60);
     Maze *maze=nullptr;
 
-    maze = new Maze("../assets/maze0.txt");
+    generateMazefile("maze_gen.txt",20,20);
+    maze=new Maze("maze_gen.txt");
 
     GameState currentState=STATE_MENU;
 
