@@ -64,7 +64,7 @@ void Player::walk_update(){
     
     Vector2 delta=Vector2Subtract(target_position,position);
     float distance = Vector2Length(delta);
-    float step=speed*GetFrameTime();
+    float step=speed*speed_multiplier*GetFrameTime();
 
     if(distance<=step||distance<=0.5f)
     {
@@ -141,4 +141,5 @@ void Player::reset(const Maze& newMaze)
     state=STANDING;
     curr_frame=0;
     timer=0.0f;
+    speed_multiplier=1.0f; // 重开游戏时清掉药水加速
 }

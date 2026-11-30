@@ -20,7 +20,8 @@ private:
     float timer{0.0F}; // 计时器，用于计算关键帧动画
     Coordinate curr_coor; // 当前坐标（地图坐标）
     Vector2 target_position; // 目标位置，角色需要移动到的位置
-    float speed{80}; //TODO: can be const
+    float speed{80}; //基础移动速度（像素/秒）
+    float speed_multiplier{1.0F}; //速度倍率，加速药水通过它放大速度
     const Maze* maze=nullptr; // 迷宫对象，用于获取地块类型以及其在屏幕上的像素位置
 
     void determine_frame_rectangle(); //计算当前应显示的关键帧
@@ -36,6 +37,10 @@ public:
     void draw() const; // 将角色绘制到屏幕
 
     Coordinate get_curr_coord() const { return curr_coor; }
+
+    // 设置速度倍率（1.0 为正常速度，2.0 为两倍速），加速药水使用
+    void set_speed_multiplier(float multiplier) { speed_multiplier = multiplier; }
+    float get_speed_multiplier() const { return speed_multiplier; }
 
     void reset(const Maze& maze);
 };

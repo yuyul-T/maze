@@ -22,6 +22,8 @@ add_executable(game
         pathfind.cpp
         monster.h
         monster.cpp
+        potion.h
+        potion.cpp
 )
 
 target_link_libraries(game raylib)

@@ -5,6 +5,7 @@
 #include "player.h"
 #include "pathfind.h"
 #include "monster.h"
+#include "potion.h"
 
 bool showPath=false;
 std::vector<Point> path;
@@ -43,8 +44,9 @@ int main(){
 
     Player player(*maze);
 
-    // 怪兽：追踪小人（依赖当前这张迷宫）
+    // 怪兽与加速药水（依赖当前这张迷宫）
     Monster *monster=new Monster(*maze);
+    Potion *potion=new Potion(*maze);
 
     while (!WindowShouldClose()&&running){
 
@@ -101,8 +103,9 @@ int main(){
                         maze=new Maze("maze_gen.txt");
                         player.reset(*maze);
 
-                        // 新地图，怪兽重新出生
+                        // 新地图，怪兽重新出生，药水重新随机摆放
                         monster->reset(*maze);
+                        potion->reset(*maze, player.get_curr_coord());
 
                         currentState=STATE_PLAY;
                         showPath=false;
@@ -142,6 +145,8 @@ int main(){
 
                 // 怪兽：每 0.7 秒沿“到小人的带权最短路”走一格
                 monster->update(player.get_curr_coord());
+                // 药水：判定拾取、计算加速剩余时间、到点重生
+                potion->update(player, player.get_curr_coord());
 
                 if(IsKeyPressed(KEY_SPACE))
                 {
@@ -155,6 +160,7 @@ int main(){
                 }
 
                 maze->draw();
+                potion->draw();   // 药水画在地块上、小人下面
                 player.draw();
                 monster->draw();  // 怪兽画在最上层，抓人时能看清
 
@@ -171,10 +177,21 @@ int main(){
                 }
             
                 // 左上角状态栏面板，半透黑底
-                DrawRectangle(5, 5, 330, 110, (Color){0, 0, 0, 160});
+                DrawRectangle(5, 5, 330, 145, (Color){0, 0, 0, 160});
                 DrawTextShadow(std::format("FPS: {}", GetFPS()).c_str(), 15, 15, 22, WHITE, BLACK);
                 DrawTextShadow("SPACE : Toggle Path", 15, 45, 22, WHITE, BLACK);
                 DrawTextShadow("Arrow Keys:Move", 15, 75, 22, WHITE, BLACK);
+
+                // 药水状态：加速剩余时间
+                if(potion->effect_active())
+                {
+                    DrawTextShadow(std::format("POTION: x2 speed  {:.1f}s", potion->remaining()).c_str(),
+                                   15, 105, 22, YELLOW, BLACK);
+                }
+                else
+                {
+                    DrawTextShadow("POTION: not active", 15, 105, 22, GRAY, BLACK);
+                }
 
                 Coordinate pCoord = player.get_curr_coord();
                 Coordinate eCoord = maze->get_end_coord();
@@ -233,6 +250,7 @@ int main(){
         EndDrawing();
     }
     delete monster;
+    delete potion;
     delete maze;
     CloseWindow(); 
     return 0;
