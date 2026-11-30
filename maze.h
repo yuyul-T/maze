@@ -13,14 +13,15 @@ void generateMazefile(const std::string& fileName,int width,int height);
 const float TILE_WIDTH=64.0F; // 地块宽度
 const float TILE_HEIGHT=64.0F; // 地块高度
 
-// 地块的种类
+// 地块的种类（数值必须与任务书规定的迷宫文件格式一致）
+// -1 起点、-2 终点、0 普通地面、1 墙、2 草地、3 熔岩
 enum TileType {
+    START=-1,
+    END=-2,
     FLOOR=0,
     WALL=1,
-    START=2,
-    END=3,
-    GRASS=4,
-    LAVA=5
+    GRASS=2,
+    LAVA=3
 };
 
 // 地块的地图坐标
