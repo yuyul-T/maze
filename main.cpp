@@ -3,7 +3,8 @@
 #include<cmath>
 #include "maze.h"
 #include "player.h"
-#include"pathfind.h"
+#include "pathfind.h"
+#include "monster.h"
 
 bool showPath=false;
 std::vector<Point> path;
@@ -19,7 +20,8 @@ enum GameState
     STATE_MENU,//主菜单
     STATE_CREDITS,//介绍页面
     STATE_PLAY,//游戏中
-    STATE_WIN//胜利界面
+    STATE_WIN,//胜利界面
+    STATE_LOSE//被怪兽抓到，失败界面
 };
 
 //绘制带阴影文字工具函数
@@ -40,6 +42,9 @@ int main(){
     GameState currentState=STATE_MENU;
 
     Player player(*maze);
+
+    // 怪兽：追踪小人（依赖当前这张迷宫）
+    Monster *monster=new Monster(*maze);
 
     while (!WindowShouldClose()&&running){
 
@@ -96,6 +101,9 @@ int main(){
                         maze=new Maze("maze_gen.txt");
                         player.reset(*maze);
 
+                        // 新地图，怪兽重新出生
+                        monster->reset(*maze);
+
                         currentState=STATE_PLAY;
                         showPath=false;
                         path.clear();
@@ -132,6 +140,9 @@ int main(){
                 //游戏游玩逻辑
                 player.update();
 
+                // 怪兽：每 0.7 秒沿“到小人的带权最短路”走一格
+                monster->update(player.get_curr_coord());
+
                 if(IsKeyPressed(KEY_SPACE))
                 {
                     showPath=!showPath;
@@ -145,6 +156,7 @@ int main(){
 
                 maze->draw();
                 player.draw();
+                monster->draw();  // 怪兽画在最上层，抓人时能看清
 
                 //绘制路径：画小圆点标记路径
                 if(showPath)
@@ -159,7 +171,7 @@ int main(){
                 }
             
                 // 左上角状态栏面板，半透黑底
-                DrawRectangle(5, 5, 280, 110, (Color){0, 0, 0, 160});
+                DrawRectangle(5, 5, 330, 110, (Color){0, 0, 0, 160});
                 DrawTextShadow(std::format("FPS: {}", GetFPS()).c_str(), 15, 15, 22, WHITE, BLACK);
                 DrawTextShadow("SPACE : Toggle Path", 15, 45, 22, WHITE, BLACK);
                 DrawTextShadow("Arrow Keys:Move", 15, 75, 22, WHITE, BLACK);
@@ -169,6 +181,12 @@ int main(){
                 if(pCoord.x==eCoord.x && pCoord.y==eCoord.y)
                 {
                     currentState=STATE_WIN;
+                    path.clear();
+                }
+                // 怪兽和小人站在同一格 -> 被抓
+                else if(monster->caught(pCoord))
+                {
+                    currentState=STATE_LOSE;
                     path.clear();
                 }
             }
@@ -192,10 +210,29 @@ int main(){
                 }
             }
             break;
+
+            case STATE_LOSE:
+            {
+                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){60, 20, 20, 255}, (Color){95, 30, 30, 255});
+
+                DrawTextShadow("GAME OVER", 400, 360, 100, RED, BLACK);
+                DrawTextShadow("The slime caught you!", 390, 480, 42, WHITE, BLACK);
+                DrawTextShadow("Press SPACE to Return", 400, 600, 36, YELLOW, BLACK);
+
+                if (IsKeyPressed(KEY_SPACE))
+                {
+                    currentState = STATE_MENU;
+                    showPath = false;
+                    path.clear();
+                    player.reset(*maze);
+                }
+            }
+            break;
         }
 
         EndDrawing();
     }
+    delete monster;
     delete maze;
     CloseWindow(); 
     return 0;

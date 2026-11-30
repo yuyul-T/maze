@@ -20,6 +20,8 @@ add_executable(game
         player.cpp
         pathfind.h
         pathfind.cpp
+        monster.h
+        monster.cpp
 )
 
 target_link_libraries(game raylib)
