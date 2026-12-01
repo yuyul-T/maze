@@ -1,4 +1,5 @@
 #include <raylib.h>
+#include <iostream>
 #include <format>
 #include <cmath>
 #include "maze.h"
@@ -213,7 +214,7 @@ int main(){
             {
                 DrawRectangleGradientV(0, 0, 1280, 1280, (Color){20, 40, 20, 255}, (Color){35, 70, 35, 255});
 
-                DrawTextShadow("🎉 YOU WIN!🎉", 360, 360, 90, LIME, DARKGREEN);
+                DrawTextShadow(" YOU WIN! ", 360, 360, 90, LIME, DARKGREEN);
                 DrawTextShadow("You escaped the maze", 430, 480, 42, WHITE, BLACK);
                 DrawTextShadow("Press SPACE to Return", 400, 600, 36, YELLOW, BLACK);
 
