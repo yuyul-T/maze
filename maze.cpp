@@ -50,6 +50,13 @@ void Maze::load_textures(){
     SetTextureFilter(textures[LAVA], TEXTURE_FILTER_POINT);
     SetTextureWrap(textures[LAVA], TEXTURE_WRAP_CLAMP);
     UnloadImage(lava_image);
+
+    // 护盾道具贴图
+    Image shield_image = LoadImage("../assets/shield.png");
+    textures[SHIELD] = LoadTextureFromImage(shield_image);
+    SetTextureFilter(textures[SHIELD], TEXTURE_FILTER_POINT);
+    SetTextureWrap(textures[SHIELD], TEXTURE_WRAP_CLAMP);
+    UnloadImage(shield_image);
 }
 
 int Maze::get_width() const
@@ -297,9 +304,10 @@ void generateMazefile(const string& fileName, int width, int height)
             }
         }
 
-        // 生成草、岩浆（只在FLOOR上生成，起点终点不动）
-        float grassRate = 0.20f;
+        // 生成草、岩浆、护盾（只在FLOOR上生成，起点终点不动）
+        float grassRate = 0.15f;
         float lavaRate  = 0.08f; // 岩浆比例调低一点，防止岩浆封路
+        float shieldRate = 0.025f; // 护盾道具出现概率
         uniform_real_distribution<float> prob(0,1);
         for(int y=1; y<=18; y++)
         {
@@ -316,11 +324,15 @@ void generateMazefile(const string& fileName, int width, int height)
                     {
                         grid[y][x] = LAVA;
                     }
+                    else if(r < grassRate + lavaRate + shieldRate)
+                    {
+                        grid[y][x] = SHIELD;
+                    }
                 }
             }
         }
         grid[1][1] = START;
-        
+
         grid[1][2]=FLOOR;
         grid[2][1]=FLOOR;
 
@@ -341,4 +353,9 @@ void generateMazefile(const string& fileName, int width, int height)
         out << "\n";
     }
     out.close();
+}
+
+// 修改格子类型（拾取护盾道具后，把该格改为普通地面）
+void Maze::set_tile_type(Coordinate coor, TileType type){
+    tiles[coor.y][coor.x].type = type;
 }

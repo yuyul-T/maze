@@ -1,6 +1,6 @@
 #include <raylib.h>
 #include <format>
-#include<cmath>
+#include <cmath>
 #include "maze.h"
 #include "player.h"
 #include "pathfind.h"
@@ -16,13 +16,16 @@ int menuSelect =0 ;
 const int menuItemCount=3;
 float animTime=0.0f;
 
+// 失败原因文本（怪物抓到 / 熔岩踩两次）
+const char* loseReason="The slime caught you!";
+
 enum GameState
 {
     STATE_MENU,//主菜单
     STATE_CREDITS,//介绍页面
     STATE_PLAY,//游戏中
     STATE_WIN,//胜利界面
-    STATE_LOSE//被怪兽抓到，失败界面
+    STATE_LOSE//失败界面（被怪兽抓到 / 熔岩踩两次）
 };
 
 //绘制带阴影文字工具函数
@@ -162,6 +165,20 @@ int main(){
                 maze->draw();
                 potion->draw();   // 药水画在地块上、小人下面
                 player.draw();
+
+                // 护盾光环：跟随人物实时像素坐标，与人物同频移动
+                if(player.has_shield()){
+                    float t = GetTime() * 5.0f;
+                    float pulse = 3.0f * sinf(t);
+                    Vector2 pos = player.get_position();
+                    Vector2 center = {pos.x + TILE_WIDTH/2.0f,
+                                      pos.y + TILE_HEIGHT/2.0f};
+
+                    DrawCircle(center.x, center.y, 30+pulse, Color(120, 200, 255, 60));
+                    DrawRing(center, 27+pulse, 33+pulse, 32, 0, 360, Color(90, 190, 255, 230));
+                    DrawRing(center, 20+pulse*0.5f, 22+pulse*0.5f, 32, 0, 360, Color(200, 240, 255, 200));
+                }
+
                 monster->draw();  // 怪兽画在最上层，抓人时能看清
 
                 //绘制路径：画小圆点标记路径
@@ -175,22 +192,28 @@ int main(){
                         DrawCircle(px,py,8,YELLOW);
                     }
                 }
-            
+
                 // 左上角状态栏面板，半透黑底
-                DrawRectangle(5, 5, 330, 145, (Color){0, 0, 0, 160});
+                DrawRectangle(5, 5, 330, 170, (Color){0, 0, 0, 160});
                 DrawTextShadow(std::format("FPS: {}", GetFPS()).c_str(), 15, 15, 22, WHITE, BLACK);
                 DrawTextShadow("SPACE : Toggle Path", 15, 45, 22, WHITE, BLACK);
                 DrawTextShadow("Arrow Keys:Move", 15, 75, 22, WHITE, BLACK);
+                // 护盾 / 熔岩次数 / 受击提示
+                DrawTextShadow(std::format("Shield: {}  Lava: {}", player.get_shield(), player.get_lava_count()).c_str(),
+                               15, 105, 20, SKYBLUE, BLACK);
+                if(player.is_hurting()){
+                    DrawTextShadow("HURT!", 210, 105, 20, RED, BLACK);
+                }
 
                 // 药水状态：加速剩余时间
                 if(potion->effect_active())
                 {
                     DrawTextShadow(std::format("POTION: x2 speed  {:.1f}s", potion->remaining()).c_str(),
-                                   15, 105, 22, YELLOW, BLACK);
+                                   15, 135, 22, YELLOW, BLACK);
                 }
                 else
                 {
-                    DrawTextShadow("POTION: not active", 15, 105, 22, GRAY, BLACK);
+                    DrawTextShadow("POTION: not active", 15, 135, 22, GRAY, BLACK);
                 }
 
                 Coordinate pCoord = player.get_curr_coord();
@@ -203,6 +226,14 @@ int main(){
                 // 怪兽和小人站在同一格 -> 被抓
                 else if(monster->caught(pCoord))
                 {
+                    loseReason = "The slime caught you!";
+                    currentState=STATE_LOSE;
+                    path.clear();
+                }
+                // 第二次踩熔岩（无护盾抵扣时）-> 失败
+                else if(player.get_lava_count() >= 2)
+                {
+                    loseReason = "Lava caught you twice!";
                     currentState=STATE_LOSE;
                     path.clear();
                 }
@@ -213,7 +244,7 @@ int main(){
             {
                 DrawRectangleGradientV(0, 0, 1280, 1280, (Color){20, 40, 20, 255}, (Color){35, 70, 35, 255});
 
-                DrawTextShadow("🎉 YOU WIN!🎉", 360, 360, 90, LIME, DARKGREEN);
+                DrawTextShadow("YOU WIN!", 440, 360, 90, LIME, DARKGREEN);
                 DrawTextShadow("You escaped the maze", 430, 480, 42, WHITE, BLACK);
                 DrawTextShadow("Press SPACE to Return", 400, 600, 36, YELLOW, BLACK);
 
@@ -232,8 +263,8 @@ int main(){
             {
                 DrawRectangleGradientV(0, 0, 1280, 1280, (Color){60, 20, 20, 255}, (Color){95, 30, 30, 255});
 
-                DrawTextShadow("GAME OVER", 400, 360, 100, RED, BLACK);
-                DrawTextShadow("The slime caught you!", 390, 480, 42, WHITE, BLACK);
+                DrawTextShadow("GAME OVER", 400, 340, 100, RED, BLACK);
+                DrawTextShadow(loseReason, 380, 470, 42, WHITE, BLACK);
                 DrawTextShadow("Press SPACE to Return", 400, 600, 36, YELLOW, BLACK);
 
                 if (IsKeyPressed(KEY_SPACE))
