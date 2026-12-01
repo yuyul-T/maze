@@ -177,7 +177,8 @@ void Player::on_enter_tile(){
 
     // 拾取护盾：获得 2 层护盾，道具格变为普通地面（消失，不重复拾取）
     if(type == SHIELD){
-        shieldHp = 2;
+        if(shieldHp<5)
+            shieldHp++;
         maze->set_tile_type(curr_coor, FLOOR);
     }
 
