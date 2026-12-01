@@ -42,6 +42,13 @@ void Maze::load_textures(){
     SetTextureFilter(textures[LAVA], TEXTURE_FILTER_POINT);
     SetTextureWrap(textures[LAVA], TEXTURE_WRAP_CLAMP);
     UnloadImage(lava_image);
+
+    // 护盾道具贴图
+    Image shield_image = LoadImage("../assets/shield.png");
+    textures[SHIELD] = LoadTextureFromImage(shield_image);
+    SetTextureFilter(textures[SHIELD], TEXTURE_FILTER_POINT);
+    SetTextureWrap(textures[SHIELD], TEXTURE_WRAP_CLAMP);
+    UnloadImage(shield_image);
 }
 
 /*
@@ -144,4 +151,9 @@ TileType Maze::get_tile_type(const Coordinate coor) const{
 */
 Vector2 Maze::get_tile_position(const Coordinate coor) const{
     return tiles[coor.y][coor.x].position;
+}
+
+// 修改格子类型（拾取护盾道具后，把该格改为普通地面）
+void Maze::set_tile_type(Coordinate coor, TileType type){
+    tiles[coor.y][coor.x].type = type;
 }
