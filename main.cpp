@@ -232,7 +232,7 @@ int main(){
             {
                 DrawRectangleGradientV(0, 0, 1280, 1280, (Color){40, 20, 20, 255}, (Color){70, 35, 35, 255});
 
-                const char* loseMsg = "YOU LOSE! 第二次踩到熔岩";
+                const char* loseMsg = "YOU LOSE! ";
                 Vector2 loseSize = MeasureTextEx(cnFont, loseMsg, 52, 1.0f);
                 DrawTextEx(cnFont, loseMsg, {(1280-loseSize.x)/2, 560}, 52, 1.0f, RED);
                 DrawTextShadow("Press SPACE to Return", 400, 660, 36, YELLOW, BLACK);
