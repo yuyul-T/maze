@@ -1,12 +1,13 @@
 #include <raylib.h>
 #include <format>
-#include<cmath>
+#include <cmath>
 #include "maze.h"
 #include "player.h"
 #include"pathfind.h"
 
 bool showPath=false;
 std::vector<Point> path;
+
 bool running=true;
 
 //菜单新增变量
@@ -14,12 +15,16 @@ int menuSelect =0 ;
 const int menuItemCount=3;
 float animTime=0.0f;
 
+// 中文字体（用于结束界面中文提示）
+Font cnFont;
+
 enum GameState
 {
     STATE_MENU,//主菜单
     STATE_CREDITS,//介绍页面
     STATE_PLAY,//游戏中
-    STATE_WIN//胜利界面
+    STATE_WIN,//胜利界面
+    STATE_LOSE//失败界面
 };
 
 //绘制带阴影文字工具函数
@@ -32,8 +37,9 @@ void DrawTextShadow(const char*text,int posX,int posY,int fontSize,Color frontCo
 int main(){
     InitWindow(1280, 1280, "HBUT 程序设计综合实践项目：maze");
     SetTargetFPS(60);
-    Maze *maze=nullptr;
+    cnFont = LoadFont("C:/Windows/Fonts/msyh.ttc"); // 加载微软雅黑（含中文字形）
 
+    Maze *maze=nullptr;
     generateMazefile("maze_gen.txt",20,20);
     maze=new Maze("maze_gen.txt");
 
@@ -146,6 +152,22 @@ int main(){
                 maze->draw();
                 player.draw();
 
+                // 护盾光环：跟随人物实时像素坐标，与人物同频移动
+                if(player.has_shield()){
+                    float t = GetTime() * 5.0f;
+                    float pulse = 3.0f * sinf(t);
+                    Vector2 pos = player.get_position();
+                    Vector2 center = {pos.x + TILE_WIDTH/2.0f,
+                                      pos.y + TILE_HEIGHT/2.0f};
+
+                    // 半透明能量罩
+                    DrawCircle(center.x, center.y, 30+pulse, Color(120, 200, 255, 60));
+                    // 外层粗环
+                    DrawRing(center, 27+pulse, 33+pulse, 32, 0, 360, Color(90, 190, 255, 230));
+                    // 内层细环
+                    DrawRing(center, 20+pulse*0.5f, 22+pulse*0.5f, 32, 0, 360, Color(200, 240, 255, 200));
+                }
+
                 //绘制路径：画小圆点标记路径
                 if(showPath)
                 {
@@ -157,18 +179,31 @@ int main(){
                         DrawCircle(px,py,8,YELLOW);
                     }
                 }
-            
+
                 // 左上角状态栏面板，半透黑底
                 DrawRectangle(5, 5, 280, 110, (Color){0, 0, 0, 160});
                 DrawTextShadow(std::format("FPS: {}", GetFPS()).c_str(), 15, 15, 22, WHITE, BLACK);
                 DrawTextShadow("SPACE : Toggle Path", 15, 45, 22, WHITE, BLACK);
                 DrawTextShadow("Arrow Keys:Move", 15, 75, 22, WHITE, BLACK);
+                // 护盾 / 熔岩次数 / 受击提示
+                DrawTextShadow(std::format("Shield: {}  Lava: {}", player.get_shield(), player.get_lava_count()).c_str(),
+                               15, 100, 20, SKYBLUE, BLACK);
+                if(player.is_hurting()){
+                    DrawTextShadow("HURT!", 210, 100, 20, RED, BLACK);
+                }
 
                 Coordinate pCoord = player.get_curr_coord();
                 Coordinate eCoord = maze->get_end_coord();
                 if(pCoord.x==eCoord.x && pCoord.y==eCoord.y)
                 {
                     currentState=STATE_WIN;
+                    path.clear();
+                }
+
+                // 第二次踩熔岩（无护盾抵扣时）→ 失败
+                if(player.get_lava_count() >= 2)
+                {
+                    currentState=STATE_LOSE;
                     path.clear();
                 }
             }
@@ -192,11 +227,31 @@ int main(){
                 }
             }
             break;
+
+            case STATE_LOSE:
+            {
+                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){40, 20, 20, 255}, (Color){70, 35, 35, 255});
+
+                const char* loseMsg = "YOU LOSE! 第二次踩到熔岩";
+                Vector2 loseSize = MeasureTextEx(cnFont, loseMsg, 52, 1.0f);
+                DrawTextEx(cnFont, loseMsg, {(1280-loseSize.x)/2, 560}, 52, 1.0f, RED);
+                DrawTextShadow("Press SPACE to Return", 400, 660, 36, YELLOW, BLACK);
+
+                if (IsKeyPressed(KEY_SPACE))
+                {
+                    currentState = STATE_MENU;
+                    showPath = false;
+                    path.clear();
+                    player.reset(*maze);
+                }
+            }
+            break;
         }
 
         EndDrawing();
     }
     delete maze;
-    CloseWindow(); 
+    UnloadFont(cnFont);
+    CloseWindow();
     return 0;
 }

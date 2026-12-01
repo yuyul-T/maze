@@ -4,7 +4,7 @@
 
 const float PLAYER_FRAME_TIME{0.1F};
 
-Player::Player(const Maze& m): maze(&m){
+Player::Player(Maze& m): maze(&m){
     Image player_image {LoadImage("../assets/character.png")};
     texture = LoadTextureFromImage(player_image);
     UnloadImage(player_image);
@@ -22,6 +22,10 @@ Player::~Player(){
 
 //角色更新主函数，每帧调用1次
 void Player::update(){
+    // 递减受击/无敌计时器
+    if(hurtTimer > 0.0f)  hurtTimer  -= GetFrameTime();
+    if(invulnTimer > 0.0f) invulnTimer -= GetFrameTime();
+
     control_update();
     if (state == STANDING) {return;}
     determine_frame_rectangle();
@@ -41,7 +45,13 @@ void Player::determine_frame_rectangle(){
 
 //在屏幕上绘制角色
 void Player::draw() const {
-    DrawTextureRec(texture, curr_frame_rectangle, {position.x+8.0f,position.y+8.0f}, WHITE);
+    // 无敌帧内闪烁：间隔显隐，避免连续受击看不出来
+    if(invulnTimer > 0.0f && static_cast<int>(invulnTimer * 12) % 2 == 0){
+        return;
+    }
+    // 受击时叠红色调；否则正常白色
+    Color tint = hurtTimer > 0.0f ? Color{255, 80, 80, 220} : WHITE;
+    DrawTextureRec(texture, curr_frame_rectangle, {position.x+8.0f,position.y+8.0f}, tint);
 }
 
 //转向  参数to_state：更改的方向
@@ -74,7 +84,7 @@ void Player::walk_update(){
     }
 
     Vector2 direction=Vector2Normalize(delta);
-    position = Vector2Add(position,Vector2Scale(direction,step));
+    position = Vector2Add(position,Vector2Scale(direction,step*speedScale));
 }
 
 //控制更新函数，每帧调用一次
@@ -127,9 +137,12 @@ void Player::control_update()
     turn(pressedDir);
     target_position = maze->get_tile_position(target_coor);
     curr_coor = target_coor;
+
+    //进入新格子：草地减速、熔岩计数、拾取护盾
+    on_enter_tile();
 }
 
-void Player::reset(const Maze& newMaze)
+void Player::reset(Maze& newMaze)
 {
     maze = &newMaze;
 
@@ -141,4 +154,42 @@ void Player::reset(const Maze& newMaze)
     state=STANDING;
     curr_frame=0;
     timer=0.0f;
+
+    // 重置高级状态
+    speedScale=1.0f;
+    shieldHp=0;
+    lavaCount=0;
+    hurtTimer=0.0f;
+    invulnTimer=0.0f;
+    lastTile=FLOOR;
+}
+
+// 进入新格子时触发地块效果
+void Player::on_enter_tile(){
+    TileType type = maze->get_tile_type(curr_coor);
+
+    // 草地：速度降到原速度 1/3；其余地面恢复原速
+    speedScale = (type == GRASS) ? (1.0f / 3.0f) : 1.0f;
+
+    // 重复踩同一个格子（来回踱步）不重复触发拾取/熔岩计数
+    if(type == lastTile){ return; }
+    lastTile = type;
+
+    // 拾取护盾：获得 2 层护盾，道具格变为普通地面（消失，不重复拾取）
+    if(type == SHIELD){
+        shieldHp = 2;
+        maze->set_tile_type(curr_coor, FLOOR);
+    }
+
+    // 熔岩：有护盾则抵扣一次（消耗一层护盾），否则计入踩熔岩次数
+    if(type == LAVA){
+        if(invulnTimer > 0.0f) return; // 无敌帧内不重复结算
+        if(shieldHp > 0){
+            --shieldHp;
+        }else{
+            ++lavaCount;
+        }
+        hurtTimer = 0.35f;   // 受击闪红
+        invulnTimer = 0.8f;  // 无敌帧
+    }
 }
