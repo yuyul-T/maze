@@ -305,9 +305,9 @@ void generateMazefile(const string& fileName, int width, int height)
         }
 
         // 生成草、岩浆、护盾（只在FLOOR上生成，起点终点不动）
-        float grassRate = 0.20f;
+        float grassRate = 0.15f;
         float lavaRate  = 0.08f; // 岩浆比例调低一点，防止岩浆封路
-        float shieldRate = 0.06f; // 护盾道具出现概率
+        float shieldRate = 0.025f; // 护盾道具出现概率
         uniform_real_distribution<float> prob(0,1);
         for(int y=1; y<=18; y++)
         {
