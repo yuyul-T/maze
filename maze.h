@@ -11,7 +11,7 @@ const float TILE_WIDTH=64.0F; // 地块宽度
 const float TILE_HEIGHT=64.0F; // 地块高度
 
 // 地块的种类
-enum TileType {END=-2, START, FLOOR, WALL, GRASS, LAVA};
+enum TileType {END=-2, START, FLOOR, WALL, GRASS, LAVA, SHIELD};
 
 // 地块的地图坐标
 struct Coordinate{
@@ -44,6 +44,7 @@ struct Maze{
         Vector2 get_tile_position(Coordinate) const; // 获取地块的屏幕像素坐标
 
         Coordinate get_end_coord() const{ return end_coord; }//直接返回终点坐标
+        void set_tile_type(Coordinate coor, TileType type); // 改格子类型（拾取道具后用）
 };
 
 #endif
