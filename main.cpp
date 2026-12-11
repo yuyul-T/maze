@@ -23,7 +23,7 @@ const char* loseReason="The slime caught you!";
 enum GameState
 {
     STATE_MENU,//主菜单
-    STATE_CREDITS,//介绍页面
+    STATE_HOW_TO_PLAY,//玩法说明
     STATE_PLAY,//游戏中
     STATE_WIN,//胜利界面
     STATE_LOSE//失败界面（被怪兽抓到 / 熔岩踩两次）
@@ -36,6 +36,20 @@ void DrawTextShadow(const char*text,int posX,int posY,int fontSize,Color frontCo
     DrawText(text,posX,posY,fontSize,frontColor);
 }
 
+// 绘制水平居中的阴影文字
+void DrawCenteredShadowText(
+    const char* text,
+    int y,
+    int fontSize,
+    Color frontColor
+)
+{
+    int textWidth = MeasureText(text, fontSize);
+    int x = (1280 - textWidth) / 2;
+
+    DrawTextShadow(text, x, y, fontSize, frontColor, BLACK);
+}
+
 int main(){
     InitWindow(1280, 1280, "HBUT 程序设计综合实践项目：maze");
     SetTargetFPS(60);
@@ -46,11 +60,11 @@ int main(){
 
     GameState currentState=STATE_MENU;
 
-    ShieldSystem shield(*maze);
+    ShieldSystem shield(*maze);//护盾
 
-    Player player(*maze,shield);
+    Player player(*maze,shield);//玩家
 
-    // 怪兽与加速药水（依赖当前这张迷宫）
+    //怪兽与加速药水
     Monster *monster=new Monster(*maze);
     Potion *potion=new Potion(*maze);
 
@@ -59,7 +73,7 @@ int main(){
         BeginDrawing();
         ClearBackground((Color){20,20,30,255});
 
-        switch(currentState)
+        switch(currentState)//游戏状态机，currentState存当前是哪一个界面
         {
             case STATE_MENU://游戏开始界面
             {
@@ -70,7 +84,7 @@ int main(){
                 DrawTextShadow("MAZE GAME",320,220,110,(Color){70,100,30,255},DARKGREEN);
 
                 //菜单选项文字位置
-                const char* menuTexts[]={"START GAME","CREDITS","EXIT GAME"};
+                const char* menuTexts[]={"START GAME","HOW TO PLAY","EXIT GAME"};
                 int textY[]={620,700,780};
 
                 for(int i=0;i<menuItemCount;i++)
@@ -120,7 +134,7 @@ int main(){
                     }
                     else if(menuSelect==1)
                     {
-                        currentState=STATE_CREDITS;
+                        currentState=STATE_HOW_TO_PLAY;
                     }
                     else if(menuSelect==2)
                     {
@@ -130,20 +144,65 @@ int main(){
             }
             break;
 
-            case STATE_CREDITS:
+            case STATE_HOW_TO_PLAY:
             {
-                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){140, 170, 60, 255}, (Color){110,140,40,255});
-                DrawTextShadow("CREDITS", 440, 300, 72, (Color){70, 100, 30,255}, DARKGREEN);
-                DrawTextShadow("HBUT Maze Project", 380, 450, 36, WHITE, BLACK);
-                DrawTextShadow("Press SPACE to Back", 410, 600, 36, YELLOW, BLACK);
+                DrawRectangleGradientV(0, 0, 1280, 1280,
+                    (Color){110, 135, 55, 255},
+                    (Color){60, 80, 35, 255}
+                );
+
+                DrawCenteredShadowText(
+                    "HOW TO PLAY",
+                    100,
+                    72,
+                    WHITE
+                );
+
+                // 内容面板
+                DrawRectangle(
+                    240, 220, 800, 640,
+                    (Color){0, 0, 0, 110}
+                );
+
+                DrawRectangleLines(
+                    240, 220, 800, 640, 
+                    (Color){190, 220, 120, 180}
+                );
+
+                const char* instructions[] = {
+                    "ARROW KEYS  -  Move",
+                    "SPACE       -  Show or hide the safe path",
+                    "GOAL        -  Reach the exit",
+                    "GRASS       -  Slows your movement",
+                    "LAVA        -  Consumes one shield",
+                    "SHIELD      -  Absorbs one lava hit",
+                    "POTION      -  Temporary x2 speed",
+                    "SLIME       -  Tracks you through the maze"
+                };
+
+                for(int i = 0; i < 8; ++i)
+                {
+                    DrawCenteredShadowText(
+                        instructions[i],
+                        270 + i * 62,
+                        28,
+                        WHITE
+                    );
+                }
+
+                DrawCenteredShadowText(
+                    "Press SPACE to return",
+                    910,
+                    30,
+                    YELLOW
+                );
 
                 if(IsKeyPressed(KEY_SPACE))
                 {
-                    currentState = STATE_MENU; // 空格回到主菜单
+                    currentState = STATE_MENU;
                 }
             }
             break;
-
 
             case STATE_PLAY:
             {
@@ -218,7 +277,7 @@ int main(){
                     path.clear();
                 }
                 // 怪兽和小人站在同一格 -> 被抓
-                else if(monster->caught(pCoord))
+                else if(monster->caught(player.get_position()))
                 {
                     loseReason = "The slime caught you!";
                     currentState=STATE_LOSE;
@@ -236,11 +295,12 @@ int main(){
 
             case STATE_WIN:
             {
-                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){20, 40, 20, 255}, (Color){35, 70, 35, 255});
+                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){20, 45, 25, 255}, (Color){45, 90, 50, 255});
 
-                DrawTextShadow("YOU WIN!", 440, 360, 90, LIME, DARKGREEN);
-                DrawTextShadow("You escaped the maze", 430, 480, 42, WHITE, BLACK);
-                DrawTextShadow("Press SPACE to Return", 400, 600, 36, YELLOW, BLACK);
+                DrawCenteredShadowText("YOU WIN!",300,96,LIME);
+                DrawCenteredShadowText("You escaped the maze.",450,40,WHITE);
+                DrawRectangle(420, 530, 440, 2,(Color){140, 220, 140, 180});
+                DrawCenteredShadowText("Press SPACE to return to menu",650,30,YELLOW);
 
                 if (IsKeyPressed(KEY_SPACE))
                 {
@@ -255,11 +315,12 @@ int main(){
 
             case STATE_LOSE:
             {
-                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){60, 20, 20, 255}, (Color){95, 30, 30, 255});
+                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){65, 20, 20, 255}, (Color){105, 35, 35, 255});
 
-                DrawTextShadow("GAME OVER", 400, 340, 100, RED, BLACK);
-                DrawTextShadow(loseReason, 380, 470, 42, WHITE, BLACK);
-                DrawTextShadow("Press SPACE to Return", 400, 600, 36, YELLOW, BLACK);
+                DrawCenteredShadowText("GAME OVER", 300, 96, RED);
+                DrawCenteredShadowText(loseReason, 450,40,WHITE);
+                DrawRectangle(420, 530, 440, 2,(Color){240, 130, 130, 180});
+                DrawCenteredShadowText("Press SPACE to return to menu",650,30,YELLOW);
 
                 if (IsKeyPressed(KEY_SPACE))
                 {

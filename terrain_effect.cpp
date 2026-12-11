@@ -30,6 +30,12 @@ int TerrainEffect::monster_move_cost(TileType type) {
     }
 }
 
+float TerrainEffect::monster_step_interval(TileType type, float base_interval) {
+    return type == GRASS
+        ? base_interval * GRASS_MONSTER_INTERVAL_MULTIPLIER
+        : base_interval;
+}
+
 float TerrainEffect::player_speed_scale(TileType type) {
     return type == GRASS ? GRASS_SPEED_SCALE : 1.0F;
 }

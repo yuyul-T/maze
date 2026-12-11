@@ -163,8 +163,6 @@ void Player::reset(Maze& newMaze)
     speed_multiplier=1.0f; // 重开游戏时清掉药水加速
 
     // 重置高级状态
-    hurtTimer=0.0f;
-    invulnTimer=0.0f;
     terrain.reset();
     shield->clear();
     hurtTimer=0.0F;

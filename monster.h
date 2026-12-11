@@ -11,6 +11,9 @@ std::vector<Coordinate> WeightedShortestPath(const Maze& maze, Coordinate from, 
 //怪兽：史莱姆  行为逻辑：每隔固定时间，用带权最短路径算出“自己->小人当前位置”的路线，然后沿路线朝小人的方向走一格
 struct Monster {
 private:
+    static constexpr float DEFAULT_STEP_INTERVAL = 1.0F;
+    static constexpr float CATCH_DISTANCE = 24.0F;
+
     Texture2D texture;             //史莱姆贴图
     Coordinate coord;              //当前地图格子
     Vector2 position;              //当前像素位置
@@ -18,11 +21,13 @@ private:
     int curr_frame{0};             //当前动画帧（0~2）
     float frame_timer{0.0F};       //帧动画计时
     float step_timer{0.0F};        //距离下一次“走一格”的计时
-    float step_interval{0.7F};     //每0.7秒走一格
+    float step_interval{DEFAULT_STEP_INTERVAL};     //每0.7秒走一格
+    float current_step_interval{DEFAULT_STEP_INTERVAL};
     int dir_row{0};                //贴图方向行：0下 1左 2右 3上
     const Maze* maze{nullptr};
 
     void choose_spawn();           //选择出生点：离小人起点最远的可走格子
+    void update_step_interval();       // 根据当前地块更新移动间隔
 
 public:
     Monster(const Maze& m);
@@ -35,9 +40,7 @@ public:
     Coordinate get_coord() const { return coord; }//返回怪兽坐标
     
     //判断怪兽坐标是否等于玩家坐标
-    bool caught(const Coordinate& player_coord) const {
-        return coord.x == player_coord.x && coord.y == player_coord.y;
-    }
+    bool caught(Vector2 player_position) const;
 };
 
 #endif
