@@ -239,7 +239,6 @@ void generateMazefile(const string& fileName, int width, int height)
         // 强制打通终点区域
         grid[18][18] = FLOOR;
         grid[17][18] = FLOOR;
-        grid[18][17] = FLOOR;
         ok=is_connected_20(grid,1,1,18,18);
 
         // 安全破墙（制造多条通路，只拆两边都是通路的墙）
@@ -268,22 +267,23 @@ void generateMazefile(const string& fileName, int width, int height)
                 grid[ry][rx] = FLOOR;
             }
         }
+        
+        // 随机打开少量边缘格，避免右侧和底部形成连续的双层墙
+        const int edgeOpeningCount = 10;
+        uniform_int_distribution<int> edgePos(2, 17);
 
-        //打通右侧和下方的内侧边界，只在最外侧保留一层墙
-        for(int y=1; y<=18; y++)
+        for(int i = 0; i < edgeOpeningCount; ++i)
         {
-            if(grid[y][18] == WALL)
-            {
-                grid[y][18] = FLOOR;
+            int edgeY = edgePos(rng);
+            if(grid[edgeY][18] == WALL){
+                grid[edgeY][18] = FLOOR;
             }
-        }
-        for(int x=1; x<=18; x++)
-        {
-            if(grid[18][x] == WALL)
-            {
-                grid[18][x] = FLOOR;
+
+            int edgeX = edgePos(rng);
+            if(grid[18][edgeX] == WALL){
+                grid[18][edgeX] = FLOOR;
             }
-        }
+}
 
         //生成草、岩浆、护盾
         float grassRate = TerrainEffect::GRASS_SPAWN_RATE;
