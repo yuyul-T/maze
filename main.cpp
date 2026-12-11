@@ -6,6 +6,7 @@
 #include "pathfind.h"
 #include "monster.h"
 #include "potion.h"
+#include "shield.h"
 
 bool showPath=false;
 std::vector<Point> path;
@@ -45,7 +46,9 @@ int main(){
 
     GameState currentState=STATE_MENU;
 
-    Player player(*maze);
+    ShieldSystem shield(*maze);
+
+    Player player(*maze,shield);
 
     // 怪兽与加速药水（依赖当前这张迷宫）
     Monster *monster=new Monster(*maze);
@@ -104,6 +107,7 @@ int main(){
 
                         delete maze;
                         maze=new Maze("maze_gen.txt");
+                        shield.reset(*maze);
                         player.reset(*maze);
 
                         // 新地图，怪兽重新出生，药水重新随机摆放
@@ -146,6 +150,8 @@ int main(){
                 //游戏游玩逻辑
                 player.update();
 
+                shield.update(player.get_curr_coord());
+
                 // 怪兽：每 0.7 秒沿“到小人的带权最短路”走一格
                 monster->update(player.get_curr_coord());
                 // 药水：判定拾取、计算加速剩余时间、到点重生
@@ -164,22 +170,10 @@ int main(){
 
                 maze->draw();
                 potion->draw();   // 药水画在地块上、小人下面
+                shield.draw_pickups();
                 player.draw();
-
-                // 护盾光环：跟随人物实时像素坐标，与人物同频移动
-                if(player.has_shield()){
-                    float t = GetTime() * 5.0f;
-                    float pulse = 3.0f * sinf(t);
-                    Vector2 pos = player.get_position();
-                    Vector2 center = {pos.x + TILE_WIDTH/2.0f,
-                                      pos.y + TILE_HEIGHT/2.0f};
-
-                    DrawCircle(center.x, center.y, 30+pulse, Color(120, 200, 255, 60));
-                    DrawRing(center, 27+pulse, 33+pulse, 32, 0, 360, Color(90, 190, 255, 230));
-                    DrawRing(center, 20+pulse*0.5f, 22+pulse*0.5f, 32, 0, 360, Color(200, 240, 255, 200));
-                }
-
-                monster->draw();  // 怪兽画在最上层，抓人时能看清
+                shield.draw_aura(player.get_position());
+                monster->draw();
 
                 //绘制路径：画小圆点标记路径
                 if(showPath)
@@ -199,7 +193,7 @@ int main(){
                 DrawTextShadow("SPACE : Toggle Path", 15, 45, 22, WHITE, BLACK);
                 DrawTextShadow("Arrow Keys:Move", 15, 75, 22, WHITE, BLACK);
                 // 护盾 / 熔岩次数 / 受击提示
-                DrawTextShadow(std::format("Shield: {}  Lava: {}", player.get_shield(), player.get_lava_count()).c_str(),
+                DrawTextShadow(std::format("Shield: {}  Lava: {}",shield.get_charges(),player.get_lava_count()).c_str(),
                                15, 105, 20, SKYBLUE, BLACK);
                 if(player.is_hurting()){
                     DrawTextShadow("HURT!", 210, 105, 20, RED, BLACK);

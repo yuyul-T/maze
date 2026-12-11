@@ -1,65 +1,54 @@
 #include "monster.h"
-
+#include "terrain_effect.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <queue>
 #include <tuple>
 #include <vector>
-
 using namespace std;
 
 namespace {
-
-// 四个方向：上、下、左、右（与地图行列对应）
+//四个方向：上、下、左、右
 const int DR[4] = {-1, 1, 0, 0};
 const int DC[4] = {0, 0, -1, 1};
 
-// 进入某个格子要付出的代价，-1 表示不能走
-int tile_cost(TileType type) {
-    switch (type) {
-        case GRASS: return 3;      // 草地：至少 3
-        case LAVA:  return 1000;   // 熔岩：至少 1000（怪兽会尽量绕开）
-        case WALL:  return -1;     // 墙：不能走
-        default:    return 1;      // 普通地面 / 起点 / 终点
-    }
 }
 
-}  // namespace
-
-/*
-    Dijkstra 带权最短路
-    数据结构：dist 二维数组记录“到每个格子的最小代价”，
-              prev 二维数组记录“这个格子是从哪个格子走过来的”，用于回溯路径，
-              优先队列（小根堆）每次取出当前代价最小的格子扩展
-*/
+//Dijkstra 带权最短路，
+//dist 二维数组记录“到每个格子的最小代价”，
+//prev 二维数组记录“这个格子是从哪个格子走过来的”，用于回溯路径
+//优先队列（小根堆）每次取出当前代价最小的格子扩展
 std::vector<Coordinate> WeightedShortestPath(const Maze& maze, Coordinate from, Coordinate to) {
     const int rows = maze.get_height();
     const int cols = maze.get_width();
-    if (rows <= 0 || cols <= 0) return {};
+    if (rows <= 0 || cols <= 0) return {};//地图无效就返回空路径
 
+    //记录从起点到每个格子的最小代价，初始为最大整数
     vector<vector<int>> dist(rows, vector<int>(cols, numeric_limits<int>::max()));
+    //记录每个格子是从哪里来的
     vector<vector<Coordinate>> prev(rows, vector<Coordinate>(cols, Coordinate{-1, -1}));
 
     using Node = tuple<int, int, int>;  // <当前代价, 行, 列>
     priority_queue<Node, vector<Node>, greater<Node>> pq;
 
+    //起点初始化
     dist[from.y][from.x] = 0;
     pq.emplace(0, from.y, from.x);
 
     while (!pq.empty()) {
         auto [cost, r, c] = pq.top();
         pq.pop();
-        if (cost != dist[r][c]) continue;  // 过期的旧记录，跳过
+        if (cost != dist[r][c]) continue;  //过期的旧记录，跳过
 
-        if (r == to.y && c == to.x) break; // 已经找到终点
+        if (r == to.y && c == to.x) break; //已经找到终点
 
         for (int k = 0; k < 4; ++k) {
             int nr = r + DR[k];
             int nc = c + DC[k];
             if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
 
-            int w = tile_cost(maze.get_tile_type(Coordinate{nc, nr}));
+            int w = TerrainEffect::monster_move_cost(maze.get_tile_type(Coordinate{nc, nr}));
             if (w < 0) continue;  // 墙
 
             int new_cost = cost + w;
@@ -80,7 +69,7 @@ std::vector<Coordinate> WeightedShortestPath(const Maze& maze, Coordinate from, 
     while (!(cur.x == from.x && cur.y == from.y)) {
         path.push_back(cur);
         cur = prev[cur.y][cur.x];
-        if (cur.x < 0) return {};  // 理论上不会发生，兜底
+        if (cur.x < 0) return {};
     }
     path.push_back(from);
     reverse(path.begin(), path.end());
@@ -125,19 +114,20 @@ void Monster::choose_spawn() {
 
         TileType type = maze->get_tile_type(cur);
         // 只考虑普通地面和草地作为出生点，熔岩/墙/起点终点都不要
-        if (type != WALL && type != LAVA && type != START && type != END) {
-            if (steps[cur.y][cur.x] > best_steps) {
-                best_steps = steps[cur.y][cur.x];
-                best = cur;
-            }
-        }
+        if (TerrainEffect::is_monster_spawn_tile(type)) {
+        if (steps[cur.y][cur.x] > best_steps) {
+        best_steps = steps[cur.y][cur.x];
+        best = cur;
+    }
+}
 
         for (int k = 0; k < 4; ++k) {
             int nr = cur.y + DR[k];
             int nc = cur.x + DC[k];
             if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
             if (steps[nr][nc] != -1) continue;
-            if (maze->get_tile_type(Coordinate{nc, nr}) == WALL) continue;
+            if (!TerrainEffect::can_monster_enter(
+        maze->get_tile_type(Coordinate{nc, nr}))) {continue;}
             steps[nr][nc] = steps[cur.y][cur.x] + 1;
             q.push(Coordinate{nc, nr});
         }

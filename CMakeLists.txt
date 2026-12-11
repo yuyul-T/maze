@@ -24,6 +24,10 @@ add_executable(game
         monster.cpp
         potion.h
         potion.cpp
+        shield.h
+        shield.cpp
+        terrain_effect.h
+        terrain_effect.cpp
 )
 
 target_link_libraries(game raylib)

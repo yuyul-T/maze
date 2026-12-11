@@ -1,4 +1,5 @@
 #include "pathfind.h"
+#include "terrain_effect.h"
 #include <queue>
 #include <cstring>
 #include<vector>
@@ -39,7 +40,7 @@ std::vector<Point> BFSFindPath(const Maze& maze, Point start, Point end)
             Coordinate checkCoor{nc, nr}; // x=nc列，y=nr行！
             if (nr >= 0 && nr < SIZE && nc >=0 && nc < SIZE
                 && !visited[nr][nc]
-                && maze.get_tile_type(checkCoor) != WALL)
+                && TerrainEffect::is_safe_path_tile(maze.get_tile_type(checkCoor)))
             {
                 visited[nr][nc] = true;
                 prev[nr][nc] = i;

@@ -1,4 +1,6 @@
 #include "maze.h"
+#include "shield.h"
+#include "terrain_effect.h"
 #include <fstream>
 #include <iostream>
 #include<utility>
@@ -11,9 +13,7 @@
 #include <functional>
 using namespace std;
 
-/*
-    将所有迷宫图片读入显存
-*/
+//将所有迷宫图片读入显存
 void Maze::load_textures(){
     Image end_image = LoadImage("../assets/end.png");//从磁盘中读取end.png，加载成image
     textures[END] = LoadTextureFromImage(end_image);
@@ -50,13 +50,6 @@ void Maze::load_textures(){
     SetTextureFilter(textures[LAVA], TEXTURE_FILTER_POINT);
     SetTextureWrap(textures[LAVA], TEXTURE_WRAP_CLAMP);
     UnloadImage(lava_image);
-
-    // 护盾道具贴图
-    Image shield_image = LoadImage("../assets/shield.png");
-    textures[SHIELD] = LoadTextureFromImage(shield_image);
-    SetTextureFilter(textures[SHIELD], TEXTURE_FILTER_POINT);
-    SetTextureWrap(textures[SHIELD], TEXTURE_WRAP_CLAMP);
-    UnloadImage(shield_image);
 }
 
 int Maze::get_width() const
@@ -66,45 +59,44 @@ int Maze::get_width() const
 }
 int Maze::get_height() const
 {
+    if(tiles.empty()) return 0;
     return tiles.size();    
 }
 
-/*
-    读取迷宫文件
-    参数：maze_file：迷宫文本文件
-*/
+//读取迷宫文件，maze_file：迷宫文本文件
 void Maze::load_maze(const std::string& maze_file){
     std::ifstream ifs(maze_file);
     if(!ifs.is_open()){
-        std::cerr<<"Failed to open "<< maze_file <<std::endl;
+        cout<<"Failed to open "<< maze_file <<endl;
         exit(1);
     }
 
     int row, column;
-    ifs>>row>>column;//读取文件中迷宫一共多少行，多少列
+    ifs>>row>>column;//读取文件里迷宫的行数和列数
 
     //先循环每一列，在循环每一行
-    for(int r{0}; r<row; ++r){
+    for(int r=0; r<row; ++r){
         std::vector<Tile> tile_row;//保存这一行的所有格子
-        for(int c{0}; c<column; ++c){
+        for(int c=0; c<column; ++c){
             int value;
             ifs>>value;
-            TileType type{static_cast<TileType>(value)};
+            TileType type=static_cast<TileType>(value);
             tile_row.push_back({
                 .type = type,
                 .position = {c*TILE_WIDTH, r*TILE_HEIGHT}
             });
-            if (type == START){
-                start_coord = {c, r};
+            if(type==START){
+                start_coord={c, r};
             }
-            if (type == END){
-                end_coord = {c, r};
+            if(type==END){
+                end_coord={c, r};
             }
         }
         tiles.push_back(std::move(tile_row));
     }
 }
 
+//构造函数，先加载贴图，再读取地图文件
 Maze::Maze(const std::string& maze_file){
     load_textures();
     load_maze(maze_file);
@@ -117,22 +109,19 @@ Maze::~Maze(){
     }
 }
 
-/*
-    在屏幕上绘制迷宫
-*/
+//在屏幕上绘制迷宫
 void Maze::draw() {
-    for(const std::vector<Tile>& row : tiles){
-        for(const Tile& tile : row){//遍历每一个格子
-        std::unordered_map<TileType,Texture2D>::iterator texture_it = textures.find(tile.type);
+    for(const auto& row : tiles){
+        for(const auto& tile : row){//遍历每一个格子
+            auto texture_it = textures.find(tile.type);
 
-            if(texture_it == textures.end()) continue;
-            Texture2D tex = texture_it->second;
+            if(texture_it == textures.end()) continue;//找不到贴图就跳过
 
             Rectangle src = {
                 0.5f,
                 0.5f,
-                tex.width - 1.0f,
-                tex.height - 1.0f
+                texture_it->second.width - 1.0f,
+                texture_it->second.height - 1.0f
             };
             Rectangle dest = {
                 tile.position.x,
@@ -140,7 +129,7 @@ void Maze::draw() {
                 TILE_WIDTH,
                 TILE_HEIGHT
             };
-            DrawTexturePro(tex, src, dest, {0.0f,0.0f}, 0.0f, WHITE);
+            DrawTexturePro(texture_it->second, src, dest, {0.0f,0.0f}, 0.0f, WHITE);
             //贴图绘制函数，参数分别为贴图、源截取矩形、目标位置矩形、旋转原点、旋转角度、颜色调色
         }
     }
@@ -151,30 +140,22 @@ Coordinate Maze::get_start_coord() const{
     return start_coord;
 }
 
-/*
-    获得地块类型
-    参数coor：地块坐标
-    返回值：coor位置地块的类型
-*/
+//获得地块类型：参数coor：地块坐标，返回值：coor位置地块的类型
 TileType Maze::get_tile_type(const Coordinate coor) const{
     return tiles[coor.y][coor.x].type;
 }
 
-/*
-    获得地块的屏幕位置
-    参数coor：地块坐标
-    返回值：coor位置地块的屏幕显示位置
-*/
+//获得地块的屏幕位置：参数coor：地块坐标，返回值：coor位置地块的屏幕显示位置
 Vector2 Maze::get_tile_position(const Coordinate coor) const{
     return tiles[coor.y][coor.x].position;
 }
 
-// ====================== 迷宫生成（Randomized Prim + Growing Tree）======================
+//迷宫生成（Randomized Prim + Growing Tree）
 const vector<pair<int, int>> DIRS4 = {
     {-1, 0}, {1, 0}, {0, -1}, {0, 1}
 };
 
-// BFS 检查：从起点能否走到终点（墙和岩浆都不能走）
+// BFS检查起点能否到终点
 bool is_connected_20(const vector<vector<int>>& grid, int sx, int sy, int ex, int ey)
 {
     const int w = 20;
@@ -207,7 +188,7 @@ bool is_connected_20(const vector<vector<int>>& grid, int sx, int sy, int ex, in
 
             if (nx >= 0 && nx < w && ny >= 0 && ny < h)
             {
-                if (!vis[ny][nx] && grid[ny][nx] != WALL)
+                if (!vis[ny][nx] && TerrainEffect::is_safe_path_tile(static_cast<TileType>(grid[ny][nx])))
                 {
                     vis[ny][nx] = true;
                     q.push({nx, ny});
@@ -218,7 +199,7 @@ bool is_connected_20(const vector<vector<int>>& grid, int sx, int sy, int ex, in
     return false;
 }
 
-// 递归回溯DFS迷宫生成核心
+// 随机深度递归优先算法得到迷宫通道
 void dfs_carve(int x, int y, vector<vector<int>>& grid, mt19937& rng)
 {
     grid[y][x] = FLOOR;
@@ -229,20 +210,20 @@ void dfs_carve(int x, int y, vector<vector<int>>& grid, mt19937& rng)
         // 向前跳2格，中间一格是隔墙
         int nx = x + dx * 2;
         int ny = y + dy * 2;
-        // 边界限制：20×20范围，不能超出 [1,18]
+        // 边界限制：不能超出 [1,18]
         if (nx >= 1 && nx <= 18 && ny >= 1 && ny <= 18 && grid[ny][nx] == WALL)
         {
-            //打通中间隔墙！！这就是迷宫通道的关键
+            //打通中间隔墙
             grid[y + dy][x + dx] = FLOOR;
-            dfs_carve(nx, ny, grid, rng);
+            dfs_carve(nx, ny, grid, rng);//递归，继续从新格子挖
         }
     }
 }
 
-// 最终生成函数：严格 20×20
+//生成地图文件
 void generateMazefile(const string& fileName, int width, int height)
 {
-    std::filesystem::remove(fileName);
+    std::filesystem::remove(fileName);//删除旧文件
     const int w = 20;
     const int h = 20;
     mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
@@ -261,7 +242,7 @@ void generateMazefile(const string& fileName, int width, int height)
         grid[18][17] = FLOOR;
         ok=is_connected_20(grid,1,1,18,18);
 
-        // =========安全破墙（制造多条通路，只拆两边都是通路的墙）=========
+        // 安全破墙（制造多条通路，只拆两边都是通路的墙）
         int breakWallCount = 18;
         uniform_int_distribution<int> pos_x(2, 17);
         uniform_int_distribution<int> pos_y(2, 17);
@@ -288,7 +269,7 @@ void generateMazefile(const string& fileName, int width, int height)
             }
         }
 
-        // 打通右侧和下方的内侧边界，只在最外侧保留一层墙
+        //打通右侧和下方的内侧边界，只在最外侧保留一层墙
         for(int y=1; y<=18; y++)
         {
             if(grid[y][18] == WALL)
@@ -304,10 +285,10 @@ void generateMazefile(const string& fileName, int width, int height)
             }
         }
 
-        // 生成草、岩浆、护盾（只在FLOOR上生成，起点终点不动）
-        float grassRate = 0.15f;
-        float lavaRate  = 0.08f; // 岩浆比例调低一点，防止岩浆封路
-        float shieldRate = 0.025f; // 护盾道具出现概率
+        //生成草、岩浆、护盾
+        float grassRate = TerrainEffect::GRASS_SPAWN_RATE;
+        float lavaRate = TerrainEffect::LAVA_SPAWN_RATE;
+        float shieldRate = ShieldSystem::SPAWN_RATE;
         uniform_real_distribution<float> prob(0,1);
         for(int y=1; y<=18; y++)
         {
