@@ -45,13 +45,13 @@ void DrawCenteredShadowText(
 )
 {
     int textWidth = MeasureText(text, fontSize);
-    int x = (1280 - textWidth) / 2;
+    int x = (1600 - textWidth) / 2;
 
     DrawTextShadow(text, x, y, fontSize, frontColor, BLACK);
 }
 
 int main(){
-    InitWindow(1280, 1280, "HBUT 程序设计综合实践项目：maze");
+    InitWindow(1600, 1280, "HBUT 程序设计综合实践项目：maze");
     SetTargetFPS(60);
     Maze *maze=nullptr;
 
@@ -68,6 +68,12 @@ int main(){
     Monster *monster=new Monster(*maze);
     Potion *potion=new Potion(*maze);
 
+    Camera2D gameCamera{};
+    gameCamera.target = {0.0f, 0.0f};
+    gameCamera.offset = {(float)320, 0.0f};
+    gameCamera.rotation = 0.0f;
+    gameCamera.zoom = 1.0f;
+
     while (!WindowShouldClose()&&running){
 
         BeginDrawing();
@@ -77,11 +83,11 @@ int main(){
         {
             case STATE_MENU://游戏开始界面
             {
-                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){140, 170, 60, 255}, (Color){110, 140, 40, 255});
+                DrawRectangleGradientV(0, 0, 1600, 1280, (Color){140, 170, 60, 255}, (Color){110, 140, 40, 255});
                 animTime +=GetFrameTime();
 
                 //大标题
-                DrawTextShadow("MAZE GAME",320,220,110,(Color){70,100,30,255},DARKGREEN);
+                DrawCenteredShadowText("MAZE GAME",220,110,(Color){70,100,30,255});
 
                 //菜单选项文字位置
                 const char* menuTexts[]={"START GAME","HOW TO PLAY","EXIT GAME"};
@@ -100,7 +106,8 @@ int main(){
                     {
                         drawColor=(Color){60,85,30,180};
                     }
-                    DrawTextShadow(menuTexts[i],460,textY[i],48,drawColor,BLACK);
+                    int menuX=(1600-MeasureText(menuTexts[i],48))/2;
+                    DrawTextShadow(menuTexts[i],menuX,textY[i],48,drawColor,BLACK);
                 }
 
                 if(IsKeyPressed(KEY_UP))
@@ -146,7 +153,7 @@ int main(){
 
             case STATE_HOW_TO_PLAY:
             {
-                DrawRectangleGradientV(0, 0, 1280, 1280,
+                DrawRectangleGradientV(0, 0, 1600, 1280,
                     (Color){110, 135, 55, 255},
                     (Color){60, 80, 35, 255}
                 );
@@ -160,12 +167,12 @@ int main(){
 
                 // 内容面板
                 DrawRectangle(
-                    240, 220, 800, 640,
+                    400, 220, 800, 640,
                     (Color){0, 0, 0, 110}
                 );
 
                 DrawRectangleLines(
-                    240, 220, 800, 640, 
+                    400, 220, 800, 640, 
                     (Color){190, 220, 120, 180}
                 );
 
@@ -227,6 +234,10 @@ int main(){
                     }
                 }
 
+                //右侧游戏区域
+                BeginScissorMode(320,0,1280,1280);
+                BeginMode2D(gameCamera);
+
                 maze->draw();
                 potion->draw();   // 药水画在地块上、小人下面
                 shield.draw_pickups();
@@ -246,28 +257,50 @@ int main(){
                     }
                 }
 
-                // 左上角状态栏面板，半透黑底
-                DrawRectangle(5, 5, 330, 170, (Color){0, 0, 0, 160});
-                DrawTextShadow(std::format("FPS: {}", GetFPS()).c_str(), 15, 15, 22, WHITE, BLACK);
-                DrawTextShadow("SPACE : Toggle Path", 15, 45, 22, WHITE, BLACK);
-                DrawTextShadow("Arrow Keys:Move", 15, 75, 22, WHITE, BLACK);
-                // 护盾 / 熔岩次数 / 受击提示
-                DrawTextShadow(std::format("Shield: {}  Lava: {}",shield.get_charges(),player.get_lava_count()).c_str(),
-                               15, 105, 20, SKYBLUE, BLACK);
-                if(player.is_hurting()){
-                    DrawTextShadow("HURT!", 210, 105, 20, RED, BLACK);
-                }
+                EndMode2D();
+                EndScissorMode();
 
-                // 药水状态：加速剩余时间
+                // 左上角状态栏面板，半透黑底
+                DrawRectangle(0,0,320,1280,WHITE);
+                DrawRectangle(320-2,0,2,1280,(Color){80, 110, 120, 255});
+
+                //FPS情况
+                DrawText(std::format("FPS: {}", GetFPS()).c_str(), 28,30,22,(Color){70,70,70,255});
+                //护盾
+                DrawText("SHIELD",28,110,30,(Color){30,90,160,255});
+                DrawText(std::format("{} / {}",shield.get_charges(),ShieldSystem::MAX_CHARGES).c_str(),
+                    28,155,36,
+                    (Color){25,25,25,255});
+                //岩浆
+                DrawText("LAVA HITS",
+                    28, 300, 30,
+                    (Color){180, 70, 20, 255});
+                DrawText(std::format("{} / 2", player.get_lava_count()).c_str(),
+                    28, 345, 36,
+                    (Color){25, 25, 25, 255});
+                DrawText("Two hits end the run.",
+                    28,395,18,
+                    (Color){90, 90, 90, 255});
+                //药水
+                DrawText("POTION",
+                    28, 490, 30,
+                    (Color){160, 115, 0, 255});
                 if(potion->effect_active())
                 {
-                    DrawTextShadow(std::format("POTION: x2 speed  {:.1f}s", potion->remaining()).c_str(),
-                                   15, 135, 22, YELLOW, BLACK);
+                    DrawText(std::format("x2 speed  {:.1f}s",potion->remaining()).c_str(),
+                    28, 535, 26,
+                    (Color){135, 95, 0, 255});
+                }else{
+                    DrawText("Not active",28,535,26,(Color){110, 110, 110, 255});
                 }
-                else
-                {
-                    DrawTextShadow("POTION: not active", 15, 135, 22, GRAY, BLACK);
-                }
+
+                //路径
+                DrawText("SAFE PATH",
+                    28, 630, 30,
+                    (Color){35, 120, 55, 255});
+                DrawText(showPath ? "Visible" : "Hidden",
+                    28, 675, 26,
+                    showPath ? (Color){35, 120, 55, 255} : (Color){110, 110, 110, 255});
 
                 Coordinate pCoord = player.get_curr_coord();
                 Coordinate eCoord = maze->get_end_coord();
@@ -295,11 +328,11 @@ int main(){
 
             case STATE_WIN:
             {
-                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){20, 45, 25, 255}, (Color){45, 90, 50, 255});
+                DrawRectangleGradientV(0, 0, 1600, 1280, (Color){20, 45, 25, 255}, (Color){45, 90, 50, 255});
 
                 DrawCenteredShadowText("YOU WIN!",300,96,LIME);
                 DrawCenteredShadowText("You escaped the maze.",450,40,WHITE);
-                DrawRectangle(420, 530, 440, 2,(Color){140, 220, 140, 180});
+                DrawRectangle(580, 530, 440, 2,(Color){140, 220, 140, 180});
                 DrawCenteredShadowText("Press SPACE to return to menu",650,30,YELLOW);
 
                 if (IsKeyPressed(KEY_SPACE))
@@ -315,11 +348,11 @@ int main(){
 
             case STATE_LOSE:
             {
-                DrawRectangleGradientV(0, 0, 1280, 1280, (Color){65, 20, 20, 255}, (Color){105, 35, 35, 255});
+                DrawRectangleGradientV(0, 0, 1600, 1280, (Color){65, 20, 20, 255}, (Color){105, 35, 35, 255});
 
                 DrawCenteredShadowText("GAME OVER", 300, 96, RED);
                 DrawCenteredShadowText(loseReason, 450,40,WHITE);
-                DrawRectangle(420, 530, 440, 2,(Color){240, 130, 130, 180});
+                DrawRectangle(580, 530, 440, 2,(Color){240, 130, 130, 180});
                 DrawCenteredShadowText("Press SPACE to return to menu",650,30,YELLOW);
 
                 if (IsKeyPressed(KEY_SPACE))

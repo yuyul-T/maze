@@ -21,7 +21,7 @@ private:
     int curr_frame{0};             //当前动画帧（0~2）
     float frame_timer{0.0F};       //帧动画计时
     float step_timer{0.0F};        //距离下一次“走一格”的计时
-    float step_interval{DEFAULT_STEP_INTERVAL};     //每0.7秒走一格
+    float step_interval{DEFAULT_STEP_INTERVAL};     //每1.0秒走一格
     float current_step_interval{DEFAULT_STEP_INTERVAL};
     int dir_row{0};                //贴图方向行：0下 1左 2右 3上
     const Maze* maze{nullptr};
@@ -39,7 +39,7 @@ public:
 
     Coordinate get_coord() const { return coord; }//返回怪兽坐标
     
-    //判断怪兽坐标是否等于玩家坐标
+    //判断怪兽与玩家的像素位置是否足够接近
     bool caught(Vector2 player_position) const;
 };
 
