@@ -7,7 +7,7 @@
 
 struct ShieldSystem {
     static constexpr int MAX_CHARGES = 5;
-    static constexpr float SPAWN_RATE = 0.025F;
+    static constexpr float SPAWN_RATE = 0.04F;
 
     explicit ShieldSystem(Maze& maze);
     ~ShieldSystem();

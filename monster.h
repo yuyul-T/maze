@@ -22,12 +22,10 @@ private:
     float frame_timer{0.0F};       //帧动画计时
     float step_timer{0.0F};        //距离下一次“走一格”的计时
     float step_interval{DEFAULT_STEP_INTERVAL};     //每1.0秒走一格
-    float current_step_interval{DEFAULT_STEP_INTERVAL};
     int dir_row{0};                //贴图方向行：0下 1左 2右 3上
     const Maze* maze{nullptr};
 
     void choose_spawn();           //选择出生点：离小人起点最远的可走格子
-    void update_step_interval();       // 根据当前地块更新移动间隔
 
 public:
     Monster(const Maze& m);

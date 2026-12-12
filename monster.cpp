@@ -38,8 +38,6 @@ void Monster::reset(const Maze& m) {
     curr_frame = 0;
     frame_timer = 0.0F;
     dir_row = 0;
-
-    update_step_interval();
 }
 
 /*
@@ -90,19 +88,6 @@ void Monster::choose_spawn() {
     coord = best;
 }
 
-void Monster::update_step_interval() {
-    if (maze == nullptr) {
-        current_step_interval = step_interval;
-        return;
-    }
-
-    TileType type = maze->get_tile_type(coord);
-    current_step_interval = TerrainEffect::monster_step_interval(
-        type,
-        step_interval
-    );
-}
-
 // 每帧更新：先做走路动画，再按计时器决定要不要走下一格
 void Monster::update(const Coordinate& player_coord, float dt) {
     if (maze == nullptr) return;
@@ -122,7 +107,7 @@ void Monster::update(const Coordinate& player_coord, float dt) {
 
     // 到达移动间隔后重新计算路径
     step_timer += dt;
-    if (step_timer < current_step_interval) {
+    if (step_timer < step_interval) {
         return;
     }
 
@@ -152,7 +137,6 @@ void Monster::update(const Coordinate& player_coord, float dt) {
 
     coord = next;
     target_position = maze->get_tile_position(coord);
-    update_step_interval();
 }
 
 void Monster::draw() const {
