@@ -7,7 +7,6 @@ struct ShieldSystem;
 
 struct TerrainEnterResult {
     bool lava_damage{false};
-    bool shield_absorbed{false};
 };
 
 struct TerrainEffect {

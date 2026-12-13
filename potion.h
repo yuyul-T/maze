@@ -34,8 +34,6 @@ public:
     void draw() const;                                   // 绘制药水
 
     bool effect_active() const { return effect_remaining > 0.0F; }
-    bool is_on_map() const { return on_map; }
-    Coordinate get_coord() const { return coord; }
     float remaining() const { return effect_remaining; }
 };
 

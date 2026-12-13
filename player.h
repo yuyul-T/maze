@@ -51,12 +51,10 @@ public:
 
     //设置速度倍率（1.0为正常速度，2.0为两倍速）
     void set_speed_multiplier(float multiplier) { speed_multiplier = multiplier; }//药水设置倍率
-    float get_speed_multiplier() const { return speed_multiplier; }//查询当前倍率
 
     Vector2 get_position() const { return position; }//返回像素位置
 
     int  get_lava_count() const { return terrain.get_lava_count(); }//返回熔岩受伤次数
-    bool is_hurting() const { return hurtTimer > 0.0f; }
 
     void reset(Maze& maze);//换地图或重开时重置玩家
 };

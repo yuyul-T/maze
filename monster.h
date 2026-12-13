@@ -34,8 +34,6 @@ public:
     void reset(const Maze& m); //换地图后新的出生点
     void update(const Coordinate& player_coord, float dt = -1.0F);//每帧更新怪兽
     void draw() const;//绘制怪兽
-
-    Coordinate get_coord() const { return coord; }//返回怪兽坐标
     
     //判断怪兽与玩家的像素位置是否足够接近
     bool caught(Vector2 player_position) const;

@@ -1,7 +1,6 @@
 #include "player.h"
 #include "raymath.h"
 #include"shield.h"
-#include <cmath>
 
 const float PLAYER_FRAME_TIME{0.1F};
 

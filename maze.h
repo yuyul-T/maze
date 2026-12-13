@@ -13,7 +13,7 @@ void generateMazefile(const std::string& fileName,int width,int height);
 const float TILE_WIDTH=64.0F; 
 const float TILE_HEIGHT=64.0F; 
 
-//地块种类：-1 起点、-2 终点、0 普通地面、1 墙、2 草地、3 熔岩、4 为护盾地图标记，加载后由 ShieldSystem 接管并替换为普通地面
+//地块种类：-1起点、-2终点、0普通地面、1墙、2草地、3熔岩、4为护盾地图标记，加载后由ShieldSystem接管并替换为普通地面
 enum TileType {
     START=-1,
     END=-2,
@@ -49,15 +49,15 @@ struct Maze{
     public:
         Maze(const std::string&);
         ~Maze();
-        int get_width() const;//地图行数
-        int get_height() const;//地图列数
+        int get_width() const;//地图列数
+        int get_height() const;//地图行数
 
         void draw(); //将地图绘制到屏幕
         Coordinate get_start_coord() const; // 获取起点地图坐标
         TileType get_tile_type(Coordinate) const; //获取地块类型
         Vector2 get_tile_position(Coordinate) const; //获取地块屏幕像素坐标
-
         Coordinate get_end_coord() const{ return end_coord; }//直接返回终点坐标
+        
         void set_tile_type(Coordinate coor, TileType type); //改格子类型（拾取道具后用）
 };
 #endif

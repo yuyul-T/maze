@@ -59,11 +59,11 @@ TerrainEnterResult TerrainEffect::on_enter(
     }
 
     if (shield.consume()) {
-        return {true, true};
+        return {true};
     }
 
     ++lava_count;
-    return {true, false};
+    return {true};
 }
 
 void TerrainEffect::reset() {

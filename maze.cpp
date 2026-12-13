@@ -10,45 +10,32 @@
 #include <vector>
 #include <queue>
 #include <filesystem>
-#include <functional>
 using namespace std;
 
 //将所有迷宫图片读入显存
 void Maze::load_textures(){
-    Image end_image = LoadImage("../assets/end.png");//从磁盘中读取end.png，加载成image
-    textures[END] = LoadTextureFromImage(end_image);
-    SetTextureFilter(textures[END], TEXTURE_FILTER_POINT);
-    SetTextureWrap(textures[END], TEXTURE_WRAP_CLAMP);//贴图超出范围时候拉伸边缘像素，不重复平铺
-    UnloadImage(end_image);//Image已经转成Texture了，内存里的原图可以释放，节省内存
+    Image end_image = LoadImage("../assets/end.png");//将图片从硬盘中读取出来放到image里
+    textures[END] = LoadTextureFromImage(end_image);//把原始像素上传到显卡变成Texture2D
+    UnloadImage(end_image);//上传成功后释放这块内存
 
     Image start_image = LoadImage("../assets/start.png");
     textures[START] = LoadTextureFromImage(start_image);
-    SetTextureFilter(textures[START] , TEXTURE_FILTER_POINT);
-    SetTextureWrap(textures[START] , TEXTURE_WRAP_CLAMP);
     UnloadImage(start_image);
 
     Image floor_image = LoadImage("../assets/floor.png");
     textures[FLOOR] = LoadTextureFromImage(floor_image);
-    SetTextureFilter(textures[FLOOR], TEXTURE_FILTER_POINT);
-    SetTextureWrap(textures[FLOOR], TEXTURE_WRAP_CLAMP);
     UnloadImage(floor_image);
 
     Image wall_image = LoadImage("../assets/wall.png");
     textures[WALL] = LoadTextureFromImage(wall_image);
-    SetTextureFilter(textures[WALL], TEXTURE_FILTER_POINT);
-    SetTextureWrap(textures[WALL], TEXTURE_WRAP_CLAMP);
     UnloadImage(wall_image);
 
     Image grass_image = LoadImage("../assets/grass.png");
     textures[GRASS] = LoadTextureFromImage(grass_image);
-    SetTextureFilter(textures[GRASS], TEXTURE_FILTER_POINT);
-    SetTextureWrap(textures[GRASS], TEXTURE_WRAP_CLAMP);
     UnloadImage(grass_image);
 
     Image lava_image = LoadImage("../assets/lava.png");
     textures[LAVA] = LoadTextureFromImage(lava_image);
-    SetTextureFilter(textures[LAVA], TEXTURE_FILTER_POINT);
-    SetTextureWrap(textures[LAVA], TEXTURE_WRAP_CLAMP);
     UnloadImage(lava_image);
 }
 
