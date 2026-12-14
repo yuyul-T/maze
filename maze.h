@@ -53,9 +53,16 @@ struct Maze{
         int get_height() const;//地图行数
 
         void draw(); //将地图绘制到屏幕
-        Coordinate get_start_coord() const; // 获取起点地图坐标
-        TileType get_tile_type(Coordinate) const; //获取地块类型
-        Vector2 get_tile_position(Coordinate) const; //获取地块屏幕像素坐标
+        Coordinate get_start_coord() const { return start_coord; } // 获取起点地图坐标
+
+        TileType get_tile_type(Coordinate coor) const { 
+            return tiles[coor.y][coor.x].type; 
+        } //获取地块类型
+
+        Vector2 get_tile_position(Coordinate coor) const {
+            return tiles[coor.y][coor.x].position;
+        }//获取地块屏幕像素坐标
+        
         Coordinate get_end_coord() const{ return end_coord; }//直接返回终点坐标
         
         void set_tile_type(Coordinate coor, TileType type); //改格子类型（拾取道具后用）

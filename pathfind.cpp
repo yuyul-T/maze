@@ -14,22 +14,32 @@ std::vector<Point> BFSFindPath(const Maze& maze, Point start, Point end)
     const int SIZE = 20;
     // 前驱记录，用来回溯路径；-1代表无父节点
     int prev[SIZE][SIZE];
-    memset(prev, -1, sizeof(prev));//快速把prev全部填成-1
-    bool visited[SIZE][SIZE] ={false};
+    for(int i=0;i<SIZE;++i){
+        for(int j=0;j<SIZE;++j){
+            prev[i][j]=-1;
+        }
+    }
+    bool visited[SIZE][SIZE];
+    for(int i=0;i<SIZE;++i){
+        for(int j=0;j<SIZE;++j){
+            visited[i][j]=false;
+        }
+    }
     std::queue<Point> q;//存待探索的坐标点
 
-    q.push(start);
-    visited[start.r][start.c] = true;
+    q.push(start);//将起点放进队列
+    visited[start.r][start.c] = true;//标记这个起点已经被访问
 
-    bool found = false;
-    while (!q.empty())
+    bool found=false;//标记是否有找到终点
+    while(!q.empty())
     {
-        Point cur = q.front();
-        q.pop();
+        Point cur=q.front();//取出队列顶点
+        q.pop();//删除队列顶点
 
-        if (cur.r == end.r && cur.c == end.c)
+        //判断是否有到达顶点
+        if(cur.r==end.r&&cur.c==end.c)
         {
-            found = true;
+            found=true;
             break;
         }
 
@@ -37,7 +47,7 @@ std::vector<Point> BFSFindPath(const Maze& maze, Point start, Point end)
         {
             int nr = cur.r + dr[i];
             int nc = cur.c + dc[i];
-            Coordinate checkCoor{nc, nr}; // x=nc列，y=nr行！
+            Coordinate checkCoor{nc, nr}; //x=nc列，y=nr行
             if (nr >= 0 && nr < SIZE && nc >=0 && nc < SIZE
                 && !visited[nr][nc]
                 && TerrainEffect::is_safe_path_tile(maze.get_tile_type(checkCoor)))
@@ -50,8 +60,8 @@ std::vector<Point> BFSFindPath(const Maze& maze, Point start, Point end)
 
     }
 
-    // 回溯，从终点往起点倒推
-    std::vector<Point> path;
+    //回溯，从终点往起点倒推
+    std::vector<Point> path;//路径容器
     if (!found) return path;
 
     Point p = end;
@@ -65,6 +75,6 @@ std::vector<Point> BFSFindPath(const Maze& maze, Point start, Point end)
         path.push_back(p);
     }
     // 此时path是【终点 → 起点】，反转变成【起点 → 终点】
-    std::reverse(path.begin(), path.end());
+    std::reverse(path.begin(),path.end());
     return path;
 }

@@ -123,7 +123,7 @@ int main(){
 
                         delete maze;
                         maze=new Maze("maze_gen.txt");
-                        shield.reset(*maze);//地块
+                        shield.reset(*maze);//护盾
                         player.reset(*maze);//玩家   
                         monster->reset(*maze);//怪兽
                         potion->reset(*maze, player.get_curr_coord());//药水
@@ -187,12 +187,12 @@ int main(){
                 if(IsKeyPressed(KEY_SPACE))
                 {
                     showPath=!showPath;
-                    if(showPath)
-                    {
-                        Coordinate playerPos=player.get_curr_coord();//获取玩家当前坐标
-                        Coordinate endPos=maze->get_end_coord();//获取迷宫终点
-                        path=BFSFindPath(*maze,Point(playerPos.y,playerPos.x),Point(endPos.y,endPos.x));//广度优先搜索寻路函数
-                    }
+                }
+                if(showPath)
+                {
+                    Coordinate playerPos=player.get_curr_coord();//获取玩家当前坐标
+                    Coordinate endPos=maze->get_end_coord();//获取迷宫终点
+                    path=BFSFindPath(*maze,Point(playerPos.y,playerPos.x),Point(endPos.y,endPos.x));//广度优先搜索寻路函数
                 }
 
                 //右侧游戏区域

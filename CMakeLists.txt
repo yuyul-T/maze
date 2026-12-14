@@ -15,18 +15,19 @@ FetchContent_MakeAvailable(raylib)
 add_executable(game 
         main.cpp
         maze.h
-        maze.cpp
         player.h
-        player.cpp
         pathfind.h
-        pathfind.cpp
         monster.h
-        monster.cpp
         potion.h
-        potion.cpp
         shield.h
-        shield.cpp
         terrain_effect.h
+        random_maze.cpp
+        maze.cpp
+        player.cpp
+        pathfind.cpp
+        monster.cpp
+        potion.cpp
+        shield.cpp
         terrain_effect.cpp
 )
 

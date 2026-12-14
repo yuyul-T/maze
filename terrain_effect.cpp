@@ -17,27 +17,17 @@ bool TerrainEffect::is_monster_spawn_tile(TileType type) {
     return type == FLOOR || type == GRASS;
 }
 
+//如果怪兽走的是墙，则返回-1，不让怪兽走
 int TerrainEffect::monster_move_cost(TileType type) {
-    switch (type) {
-        case GRASS:
-            return GRASS_MONSTER_COST;
-        case LAVA:
-            return LAVA_MONSTER_COST;
-        case WALL:
-            return -1;
-        default:
-            return 1;
-    }
-}
-
-float TerrainEffect::monster_step_interval(TileType type, float base_interval) {
-    return type == GRASS
-        ? base_interval * GRASS_MONSTER_INTERVAL_MULTIPLIER
-        : base_interval;
+   if(type==WALL)
+   {
+        return -1;
+   }
+   return 1;
 }
 
 float TerrainEffect::player_speed_scale(TileType type) {
-    return type == GRASS ? GRASS_SPEED_SCALE : 1.0F;
+    return type == GRASS ? GRASS_SPEED_SCALE : 1.0F;//如果是grass则返回GRASS_SPEED_SCALE，如果不是则返回1.0f
 }
 
 TerrainEnterResult TerrainEffect::on_enter(
@@ -59,11 +49,11 @@ TerrainEnterResult TerrainEffect::on_enter(
     }
 
     if (shield.consume()) {
-        return {true};
-    }
+        return {true,true};
+    }//如果玩家踩到岩浆且护盾保护成功，则返回双true
 
-    ++lava_count;
-    return {true};
+    ++lava_count;//如果护盾没有保护成功，则受岩浆伤害次数+1
+    return {true, false};
 }
 
 void TerrainEffect::reset() {

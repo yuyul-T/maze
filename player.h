@@ -5,7 +5,7 @@
 #include "maze.h"
 #include "terrain_effect.h"
 
-struct ShieldSystem;
+struct ShieldSystem;//护盾结构体
 
 // 当前角色的状态
 enum PlayerState{
@@ -16,29 +16,31 @@ struct Player{
 private:
     Texture2D texture; //角色贴图
     Vector2 position; //角色当前在屏幕上的位置
-    PlayerState state{STANDING};//初始状态，静止
-    Rectangle curr_frame_rectangle{0,0, 48.0F, 48.0F}; //当前动画帧在贴图中的矩形区域
-    int curr_frame{0}; //当前关键帧编号
-    float timer{0.0F}; //动画计时器
-    Coordinate curr_coor; //当前地图坐标
     Vector2 target_position; //目标位置，角色需要移动到的位置
-    float speed{80}; //基础移动速度
+    PlayerState state=STANDING;//初始状态，静止
+
+    Rectangle curr_frame_rectangle{0,0, 48.0F, 48.0F}; //当前动画帧在贴图中的矩形区域
+    int curr_frame=0;//当前关键帧编号
+    float timer=0.0F; //动画计时器
+
+    Coordinate curr_coor; //当前地图坐标
+    float speed=80; //基础移动速度
     Maze* maze=nullptr; //迷宫对象
 
-    TerrainEffect terrain;//玩家在地图上的形态
+    TerrainEffect terrain;//玩家在地图上当前地块的类型产生的效果
 
-    float speed_multiplier{1.0F};//药水加速倍率
+    float speed_multiplier=1.0F;//药水加速倍率
 
     float hurtTimer{0.0f}; //受伤效果持续时间
-    float invulnTimer{0.0f}; //无敌时间
-    ShieldSystem* shield{nullptr};//指向护盾系统指针
+    float invulnTimer=0.0f; //无敌时间
+    ShieldSystem* shield=nullptr;//指向护盾系统指针
 
     void determine_frame_rectangle(); //计算当前应显示的关键帧
-    void turn(PlayerState); // 切换角色状态
-    void walk_update(); // 计算并更新角色的位置
-    void control_update(); // 控制角色移动
+    void turn(PlayerState); //切换角色状态
+    void walk_update(); //计算并更新角色的位置
+    void control_update(); //控制角色移动
     
-    void on_enter_tile(); // 进入新格子时触发：草地减速、熔岩计数、拾取护盾
+    void on_enter_tile(); //进入新格子时触发：草地减速、熔岩计数、拾取护盾
 
 public:
     Player(Maze& maze,ShieldSystem& shield);
