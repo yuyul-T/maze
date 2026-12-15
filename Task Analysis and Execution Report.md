@@ -52,23 +52,23 @@ gantt
     dateFormat  YYYY-MM-DD
     axisFormat  %m/%d
     section 任务分析
-        所有成员 : analysis, 2026-10-11, 4d
+        所有成员 : analysis, 2026-10-19, 4d
     section 资料收集
         所有成员 : collection, after analysis, 3d
     section 撰写分析报告初稿
         汤欣雨 : report, after collection, 2d
     section 总体框架实现
-        汤欣雨（基础框架+游戏流程）: main, after report, 10d
+        汤欣雨（基础框架）: main, after report, 7d
     section 模块实现
-        张芷兰（地块、护盾） : module1, after main, 28d
-        龙佳杞（怪物、随机迷宫） : module2, after main, 28d
-        汤欣雨（加速药水） : module3, after main, 28d
+        张芷兰（高级地块+护盾） : module1, after main, 21d
+        龙佳杞（怪物+加速药水） : module2, after main, 21d
+        汤欣雨（完整游戏流程+随机迷宫） : module3, after main, 28d
     section 测试与错误修正
-        所有成员 : test, after module1, 7d
+        所有成员 : test, after module1, 10d
     section 制作答辩幻灯片
-        所有成员 : ppt, after test, 5d
+        所有成员 : ppt, after test, 7d
     section 完善分析与执行报告
-        所有成员 : final_report, after test, 4d
+        所有成员 : final_report, after test, 2d
     section 撰写实现报告
         各自完成 : personal_report, after test, 7d
 ```
