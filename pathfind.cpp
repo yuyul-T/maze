@@ -17,7 +17,7 @@ std::vector<Point> BFSFindPath(const Maze& maze, Point start, Point end)
     for(int i=0;i<SIZE;++i){
         for(int j=0;j<SIZE;++j){
             prev[i][j]=-1;
-        }
+        } 
     }
     bool visited[SIZE][SIZE];
     for(int i=0;i<SIZE;++i){
